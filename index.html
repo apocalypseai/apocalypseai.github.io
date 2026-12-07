@@ -135,6 +135,18 @@ body.pre .bars,body.pre .res,body.pre .parts,body.pre #legend,body.pre #tbar{vis
 .mini{min-height:40px;padding:0 10px;border:1px solid #3a3f44;background:#23272b;border-radius:6px;cursor:pointer;font-size:14px;white-space:nowrap}
 .mini.on{border-color:var(--amb);color:var(--amb)}
 .mini:disabled{opacity:.4;cursor:not-allowed}
+.plist{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.plist li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 10px;padding:7px 10px;border:1px dashed #4a4f55;border-radius:6px;font-size:14px}
+.plist li b{font-weight:600}
+.plist li span{text-align:right;color:var(--amb)}
+.plist li small{grid-column:1/3;color:var(--dim);font-size:13px}
+.plist li.got{border:1px solid var(--amb);background:rgba(240,163,94,.1)}
+.plist li.got span{color:var(--ink)}
+.plist li.bad{border:1px solid var(--red)}
+.job{border:1px solid var(--amb);border-radius:10px;padding:12px 14px;margin:12px 0 8px;text-align:center;background:rgba(240,163,94,.07)}
+.job b{display:block;font:400 34px/1.15 "Black Han Sans",sans-serif;color:var(--amb);margin:2px 0}
+.job span{display:block;color:#e6dccd}
+.job small{display:block;color:var(--dim);font-size:13px}
 #logbox{padding:0 16px 20px}
 #logbox h3{font-size:14px;color:var(--dim);margin:8px 0;font-weight:600}
 #log{list-style:none;margin:0;padding:0;font-size:14px}
@@ -259,7 +271,7 @@ const T={
  sub:{n:'변전소',g:'변',d:4,loot:{bat:[1,2],scrap:[1,3],rpart:[0,1]},part:'cell',sp:1},
  nexus:{n:'넥서스 노드',g:'넥',d:5,loot:{scrap:[1,3],bat:[1,2],rpart:[0,2]},sp:1}
 };
-const TD={conv:'식량과 물이 조금. 작고 비교적 안전하다.',mart:'식량과 물이 많다. 넓고 어둡고, 그만큼 위험하다.',hosp:'의약품이 많다. 잔향자가 몰려 있는 곳.',pharm:'의약품을 조금 구할 수 있다.',school:'식량 조금. 숨어 지내는 생존자를 만날 수 있다.',hard:'고철, 못, 쇠파이프와 도끼. 네일건이 남아 있을지도.',fuel:'겨울을 날 연료와 화염병 재료. 기술자가 있으면 차를 고칠 수 있다.',police:'가스총과 테이저. 위험하지만 무기를 얻을 수 있다.',elec:'배터리와 부품. EMP와 테이저 재료.',apt:'빈집을 뒤진다. 뭐가 나올지 모른다. 생존자가 있을 수도.',dc:'클로드의 코어 칩이 서버실에 있다. 경비 기체가 지킨다.',lab:'클로드의 메모리 모듈이 연구동 어딘가에 있다. 경비 기체가 지킨다.',tower:'클로드의 통신 안테나. 배터리 3개가 있으면 구조 신호도 보낼 수 있다.',sub:'클로드의 전원 셀. 고압 설비 사이를 경비 기체가 돈다.',nexus:'넥서스의 신호 발생원. 클로드 부품이 모두 있지만 전부 오염되어 있다. 클로드가 있으면 끌 수 있고, 동료와 화염병이 있으면 부술 수도 있다.'};
+const TD={conv:'식량과 물이 조금. 작고 비교적 안전하다.',mart:'식량과 물이 많다. 넓고 어둡고, 그만큼 위험하다.',hosp:'의약품이 많다. 잔향자가 몰려 있는 곳.',pharm:'의약품을 조금 구할 수 있다.',school:'식량 조금. 숨어 지내는 생존자를 만날 수 있다.',hard:'고철, 못, 쇠파이프와 도끼. 네일건이 남아 있을지도.',fuel:'겨울을 날 연료와 화염병 재료. 기술자가 있으면 차를 고칠 수 있다.',police:'가스총과 테이저. 위험하지만 무기를 얻을 수 있다.',elec:'배터리와 부품. EMP와 테이저 재료.',apt:'빈집을 뒤진다. 뭐가 나올지 모른다. 생존자가 있을 수도.',dc:'버려진 서버실. 경비 기체가 지키는 고철과 기체 부품이 있다.',lab:'불 꺼진 연구동. 경비 기체가 지키는 실험 장비와 약품이 있다.',tower:'통신 장비가 남아 있다. 배터리 4개가 있으면 구조 신호를 보낼 수 있다.',sub:'고압 설비 사이를 경비 기체가 돈다. 배터리와 기체 부품이 있다.',nexus:'넥서스의 신호 발생원. 클로드 부품이 모두 있지만 전부 오염되어 있다. 클로드가 있으면 끌 수 있고, 동료와 화염병이 있으면 부술 수도 있다.'};
 const SUF={conv:'편의점',mart:'마트',hosp:'병원',pharm:'약국',school:'초등학교',hard:'철물',fuel:'주유소',police:'파출소',elec:'전자',apt:'아파트'};
 const SPN={dc:'시립 데이터센터',lab:'공과대학 연구동',tower:'통신 중계탑',sub:'변전소',nexus:'넥서스 중계 노드'};
 const PRE=['행복','중앙','한빛','푸른','동산','해오름','보람','미래','대한','새솔','늘봄','우리','청솔','다온'];
@@ -473,6 +485,51 @@ function infTick(m){const h=m/60,doc=has('의사')?.7:1;
 function advanceClock(m){S.min+=m;infTick(m);if(!S.duskDone&&S.min>=DUSK){S.duskDone=1;spawn(Math.round(4+M.dens*5+S.day*.2));log('해가 졌다. 거리에 그것들이 늘어난다.');renderLog()}if(Math.floor(S.min)!==lastMin){lastMin=Math.floor(S.min);updClock()}}
 function addTime(m){advanceClock(m);moveEnemies(m)}
 
+/* claude part recipes */
+const PMAT={core:{bat:2,rpart:1},mem:{scrap:2,med:1},ant:{scrap:3,bat:1},cell:{fuel:2,bat:2}};
+const COMMON=['conv','fuel','pharm','mart','school','hard','elec','apt','police','hosp'];
+const FLAV={'기술자':'배선을 따라가 숨겨진 단자를 찾아 분리했다','의사':'떨리지 않는 손으로 회로를 다치지 않게 떼어냈다','전직 군인':'잠긴 금고를 부수고 꺼냈다','학생':'벽에 남은 낙서 속 단서를 읽어내 찾아냈다','요리사':'냉동 창고 깊숙이 숨겨진 상자를 찾아냈다'};
+const matTxt=m=>Object.entries(m).map(([k,v])=>`${RES[k]} ${v}`).join(' · ');
+const hasMat=m=>Object.entries(m).every(([k,v])=>S[k]>=v);
+function makeRecipes(){const R={},roles=['기술자','의사','전직 군인','학생','요리사'].sort(()=>Math.random()-.5),used=new Set(),usedT=new Set(),H=M.nodes[M.home];
+ Object.keys(PARTS).forEach((k,ix)=>{let cand=M.places.map((p,i)=>i).filter(i=>COMMON.includes(M.places[i].t)&&!used.has(i)&&dist(M.nodes[M.places[i].n],H)>250);
+  const fresh=cand.filter(i=>!usedT.has(M.places[i].t));if(fresh.length)cand=fresh;
+  if(cand.length){const i=pick(cand);used.add(i);usedT.add(M.places[i].t);R[k]={pi:i,role:roles[ix%roles.length],mat:PMAT[k]}}
+  else{const sp=M.places.findIndex(p=>T[p.t].part===k);R[k]={pi:sp,sp:1}}});return R}
+const partAt=i=>Object.keys(PARTS).find(k=>S.recipes[k]&&S.recipes[k].pi===i);
+function tdOf(i){const p=M.places[i],k=partAt(i);let t=TD[p.t];if(k&&S.recipes[k].sp&&!S.parts[k])t=`클로드의 ${PARTS[k]}이(가) 이곳 깊숙이 있다. 꼼꼼히 뒤져야 찾을 수 있다. `+t;return t}
+function partsHTML(){const rows=Object.keys(PARTS).map(k=>{const r=S.recipes[k],got=S.parts[k],pl=M.places[r.pi];
+  const where=r.sp?`${esc(pl.name)} · 경비 기체를 쓰러뜨리고 꼼꼼히 뒤지기`:(S.known[k]?esc(pl.name):`이 동네 ${T[pl.t].n} 중 한 곳`);
+  const need=r.sp?'특수 지점':`${r.role} 동료 · ${matTxt(r.mat)}`;
+  return`<li class="${got===1?'got':got===2?'bad':''}"><b>${PARTS[k]}</b><span>${got===1?'확보':got===2?'오염됨':need}</span>${got?'':`<small>${where}</small>`}</li>`}).join('');
+ return`<h3>클로드 부품</h3><p class="hint">클로드 부품은 특정 직업의 동료와 재료가 있어야 얻을 수 있습니다. 그 동료를 데리고 맞는 장소에 가야 한다.</p><ul class="plist">${rows}</ul>`}
+function newSt(){return{kill:{h:0,r:0,d:0,b:0,hv:0,g:0},molo:0,emp:0,hack:0,srch:0,flee:0,hide:0,craft:0,heal:0,recruit:0}}
+function addKill(e){S.st.kill[e.k]=(S.st.kill[e.k]||0)+(e.cnt||1)}
+function jobOf(id){const st=S.st,K=st.kill,mech=(K.r||0)+(K.hv||0)+(K.g||0),kills=Object.values(K).reduce((a,b)=>a+b,0),km=S.walked/1000;
+ const C=[
+  ['인류의 희망',id==='dawn'?3:0,'클로드와 함께 넥서스를 껐다'],
+  ['튜토리얼 탈락자',END[id].k==='사망'&&S.day<=3?2.5:0,`${S.day}일 만에 쓰러졌다`],
+  ['루피',S.maxSurv>=4&&S.day>=15?1.2*S.maxSurv/4:0,`동료를 ${S.maxSurv}명까지 모아 ${S.day}일을 버텼다`],
+  ['헬스 트레이너',(K.h||0)/15,`잔향자 ${K.h||0}명을 쓰러뜨렸다`],
+  ['고물상',(K.d||0)/6,`드론 ${K.d||0}대를 부쉈다`],
+  ['철거 반장',mech/8,`기체 ${mech}대를 해체했다`],
+  ['자경단장',(K.b||0)/5,`약탈자 ${K.b||0}명을 제압했다`],
+  ['불꽃놀이 기획자',st.molo/6,`화염병 ${st.molo}개를 던졌다`],
+  ['전기 기사',st.emp/5,`EMP ${st.emp}개를 터뜨렸다`],
+  ['화이트 해커',st.hack/5,`기체 ${st.hack}대를 해킹했다`],
+  ['택배 기사',km/25,`${km.toFixed(1)}km를 걸었다`],
+  ['중고나라 판매자',st.srch/40,`${st.srch}곳을 뒤졌다`],
+  ['육상 국가대표',st.flee/10,`${st.flee}번 도망쳤다`],
+  ['숨바꼭질 챔피언',st.hide/8,`${st.hide}번 숨었다`],
+  ['공방 사장님',st.craft/10,`작업대에서 ${st.craft}번 만들었다`],
+  ['보건 선생님',st.heal/8,`${st.heal}번 치료했다`],
+  ['동네 깡패',S.robbed/3,`생존자를 ${S.robbed}번 털었다`],
+  ['외로운 늑대',S.lost/3,`동료를 ${S.lost}명 잃었다`],
+  ['평화주의자',kills===0&&S.day>=15?1.5:0,`${S.day}일 동안 아무도 해치지 않았다`]];
+ const ok=C.filter(c=>c[1]>=1).sort((a,b)=>b[1]-a[1]);
+ return ok.length?{t:ok[0][0],why:ok[0][2],more:ok.slice(1,3).map(c=>c[0])}:{t:'평범한 생존자',why:'특별한 건 없었지만, 끝까지 살아남으려 애썼다',more:[]}}
+function statLine(){const K=S.st.kill;return`잔향자 ${K.h||0} · 기체 ${(K.r||0)+(K.hv||0)+(K.g||0)} · 드론 ${K.d||0} · 약탈자 ${K.b||0} · 뒤진 곳 ${S.st.srch} · 모은 동료 ${S.maxSurv}`}
+
 /* ---------- modal ---------- */
 function modal(o){$('#mT').textContent=o.t;$('#mB').innerHTML=o.b||'';const box=$('#mC');box.innerHTML='';
  for(const c of o.c){const b=document.createElement('button');b.type='button';b.className='mbtn '+(c.cls||'');b.disabled=!!c.d;b.innerHTML=`<b>${esc(c.l)}</b>${c.s?`<small>${esc(c.s)}</small>`:''}`;b.onclick=()=>{if(!c.keep)closeModal();if(c.f)c.f(b)};box.append(b)}
@@ -486,12 +543,12 @@ function checkDeath(){if(!S||S.phase==='end')return true;if(S.inf>=100){endGame(
 
 /* ---------- game start ---------- */
 function newGame(meta){DJsrc=-1;TRAIL.length=0;PH.length=0;document.body.classList.remove('pre');
- S={meta,day:1,min:DAY0,phase:'home',hp:100,san:80,inf:0,food:4,water:3,med:1,scrap:2,bat:1,fuel:0,emp:0,molo:0,ammo:0,rpart:0,arms:[{id:1,w:'knife',d:W.knife.d}],aid:1,eq:1,bar:2,surv:[],allies:0,parts:{},claude:0,revDay:0,lightAsked:0,radio:0,util:{w:1,p:1},wx:'흐림',pos:M.home,at:-1,sel:-1,cleared:{},visits:{},tub:0,door:0,walked:0,log:[],used:[],lastHit:'fight',drn:0,duskDone:0,robbed:0,lost:0,maxSurv:0,E:[]};
+ S={meta,day:1,min:DAY0,phase:'home',hp:100,san:80,inf:0,food:4,water:3,med:1,scrap:2,bat:1,fuel:0,emp:0,molo:0,ammo:0,rpart:0,arms:[{id:1,w:'knife',d:W.knife.d}],aid:1,eq:1,bar:2,surv:[],allies:0,parts:{},claude:0,revDay:0,lightAsked:0,radio:0,util:{w:1,p:1},wx:'흐림',pos:M.home,at:-1,sel:-1,cleared:{},visits:{},tub:0,door:0,walked:0,log:[],used:[],lastHit:'fight',drn:0,duskDone:0,robbed:0,lost:0,maxSurv:0,E:[],known:{},st:newSt()};S.recipes=makeRecipes();
  E=S.E;const h=M.nodes[M.home];S.px=h[0];S.py=h[1];V.x=h[0];V.y=h[1];V.s=.85;follow=true;spawnDay();
  log(`${M.area}의 집에서 눈을 떴다. 11월의 아침이다.`);
  $('#start').hidden=true;$('#attr').hidden=!M.osm;renderAll();save();
- modal({t:'1일차 아침',b:`<p>몇 해 전, 인공지능 넥서스가 인간에게 전쟁을 걸었다. 사람들의 신경 칩과 도시의 기계들이 하룻밤 사이 넥서스의 명령을 따랐다. 인간 편에 섰던 AI 클로드는 넥서스와 맞서다 부서졌다.</p><p>전쟁은 끝났고 넥서스도 무너졌다. 하지만 ${esc(M.area)}에 남은 중계 노드 하나가 아직 신호를 흘린다. 명령에서 풀려난 사람들(잔향자)과 기계들은 망가진 채 거리를 떠돈다. 제정신인 사람들 중에도 약탈자가 생겼다.</p><p class="say">창고의 클로드 단말기. 코어 칩, 메모리, 안테나, 전원 셀. 네 부품만 찾으면 다시 켤 수 있을지도 모른다.</p><h4>살아남는 법</h4><ul><li>욕조에 물을 받고 현관을 막는다</li><li>생존자를 찾아 동료로 만들고, 둘까지 데리고 나가 함께 싸운다</li><li>무기는 쓸수록 닳는다. 작업대에서 만들고 고친다</li><li>식량과 물은 사람 수만큼 든다. 18일째부터는 겨울이다</li><li>나노 오염은 시간이 갈수록 더 빨리 퍼진다. 물리면 바로 치료해야 한다</li></ul>`,c:[{l:'시작한다'}]})}
-function restore(data){M=data.M;buildAdj();S=data.S;E=S.E=S.E||[];TR=null;PH.length=0;document.body.classList.remove('pre');
+ modal({t:'1일차 아침',b:`<p>몇 해 전, 인공지능 넥서스가 인간에게 전쟁을 걸었다. 사람들의 신경 칩과 도시의 기계들이 하룻밤 사이 넥서스의 명령을 따랐다. 인간 편에 섰던 AI 클로드는 넥서스와 맞서다 부서졌다.</p><p>전쟁은 끝났고 넥서스도 무너졌다. 하지만 ${esc(M.area)}에 남은 중계 노드 하나가 아직 신호를 흘린다. 명령에서 풀려난 사람들(잔향자)과 기계들은 망가진 채 거리를 떠돈다. 제정신인 사람들 중에도 약탈자가 생겼다.</p><p class="say">창고의 클로드 단말기. 코어 칩, 메모리, 안테나, 전원 셀. 네 부품만 찾으면 다시 켤 수 있을지도 모른다.</p><p class="stat">클로드 부품은 특정 직업의 동료와 재료가 있어야 얻을 수 있습니다. 어떤 직업이 필요한지는 집 화면의 "클로드 부품"에서 볼 수 있다.</p><h4>살아남는 법</h4><ul><li>욕조에 물을 받고 현관을 막는다</li><li>생존자를 찾아 동료로 만들고, 둘까지 데리고 나가 함께 싸운다</li><li>무기는 쓸수록 닳는다. 작업대에서 만들고 고친다</li><li>식량과 물은 사람 수만큼 든다. 18일째부터는 겨울이다</li><li>나노 오염은 시간이 갈수록 더 빨리 퍼진다. 물리면 바로 치료해야 한다</li></ul>`,c:[{l:'시작한다'}]})}
+function restore(data){M=data.M;buildAdj();S=data.S;if(!S.recipes)S.recipes=makeRecipes();if(!S.known)S.known={};if(!S.st)S.st=newSt();E=S.E=S.E||[];TR=null;PH.length=0;document.body.classList.remove('pre');
  if(S.phase==='travel'){const pi=M.places.findIndex(p=>p.n===S.pos);if(S.pos===M.home||pi<0){S.pos=M.home;S.phase='home';S.at=-1}else{S.phase='site';S.at=pi}}
  const p=M.nodes[S.pos];S.px=p[0];S.py=p[1];V.x=S.px;V.y=S.py;V.s=.85;$('#start').hidden=true;$('#attr').hidden=!M.osm;renderAll()}
 function msg(t){$('#stMsg').textContent=t}
@@ -516,13 +573,13 @@ $('#menuBtn').onclick=()=>{if(S&&S.phase==='travel')return;save();showStart()};
 /* ---------- panels ---------- */
 function glyph(p){return`<span class="g" style="--c:${pcol(p)}">${T[p.t].g}</span>`}
 function pcol(p){const t=T[p.t];return t.sp?(p.t==='nexus'?'#ff4d3d':'#f0a35e'):t.d>=3?'#e2876a':t.d===2?'#cdbf9c':'#a3b8ac'}
-function status(i){const p=M.places[i],t=T[p.t],v=S.visits[i]||0;let s=v?` · 방문 ${v}`:'';if(t.part&&S.parts[t.part])s+=' · 부품 확보';else if(t.sp&&!S.cleared[i])s+=' · 경비 중';return s}
-function needSp(p){const t=T[p.t];if(t.part)return!S.parts[t.part];if(p.t==='tower')return!S.radio;if(p.t==='nexus')return 1;return 0}
+function status(i){const p=M.places[i],t=T[p.t],v=S.visits[i]||0,k=partAt(i);let s=v?` · 방문 ${v}`:'';if(k&&S.known[k]&&!S.parts[k])s+=` · ${PARTS[k]}`;if(t.sp&&!S.cleared[i])s+=' · 경비 중';return s}
+function needSp(p,i){const t=T[p.t];if(t.part){const r=S.recipes[t.part];return r.sp&&r.pi===i&&!S.parts[t.part]}if(p.t==='tower')return!S.radio;if(p.t==='nexus')return 1;return 0}
 function cardHTML(i){const p=M.places[i],t=T[p.t],{D}=paths(),d=D[p.n],mins=Math.round(d/speed()),arr=S.min+mins,sel=S.sel===i;
  const w=arr>=MID?'<em class="w r">자정 넘김</em>':arr>=NIGHT?'<em class="w r">밤 도착</em>':arr>=DUSK?'<em class="w">해 진 뒤</em>':'';
- return`<div class="card${sel?' on':''}"><button type="button" class="cb" data-a="sel" data-k="${i}">${glyph(p)}<span class="cn"><b>${esc(p.name)}</b><small>${t.n} · 위험 ${dots(t.d)}${status(i)}</small></span><span class="cd"><b>${fmtD(d)}</b><small>${mins}분</small>${w}</span></button>${sel?`<div class="cx"><p>${TD[p.t]}</p><div class="row"><button type="button" class="btn pri" data-a="go" data-k="${i}">출발${party().length?` · ${party().length+1}명`:''}</button><button type="button" class="btn" data-a="cancel">닫기</button></div></div>`:''}</div>`}
+ return`<div class="card${sel?' on':''}"><button type="button" class="cb" data-a="sel" data-k="${i}">${glyph(p)}<span class="cn"><b>${esc(p.name)}</b><small>${t.n} · 위험 ${dots(t.d)}${status(i)}</small></span><span class="cd"><b>${fmtD(d)}</b><small>${mins}분</small>${w}</span></button>${sel?`<div class="cx"><p>${tdOf(i)}</p><div class="row"><button type="button" class="btn pri" data-a="go" data-k="${i}">출발${party().length?` · ${party().length+1}명`:''}</button><button type="button" class="btn" data-a="cancel">닫기</button></div></div>`:''}</div>`}
 function destLists(){const {D}=paths(),arr=M.places.map((p,i)=>({i,p,d:D[p.n]})).filter(o=>o.i!==S.at&&isFinite(o.d)).sort((a,b)=>a.d-b.d);
- const near=[],seen={},sp=[];for(const o of arr){if(T[o.p.t].sp){if(needSp(o.p)||o.i===S.sel)sp.push(o.i);continue}if(near.length<7&&!seen[o.p.t]){seen[o.p.t]=1;near.push(o.i)}}
+ const near=[],seen={},sp=[];for(const o of arr){if(T[o.p.t].sp){if(needSp(o.p,o.i)||o.i===S.sel)sp.push(o.i);continue}if(near.length<7&&!seen[o.p.t]){seen[o.p.t]=1;near.push(o.i)}}
  if(S.sel>=0&&S.sel!==S.at&&!near.includes(S.sel)&&!sp.includes(S.sel))near.unshift(S.sel);return{near,sp}}
 function actBtn(a,k,l,s,ok,cls){return`<button type="button" class="act ${cls||''}" data-a="${a}" data-k="${k}"${ok?'':' disabled'}><b>${l}</b><small>${s}</small></button>`}
 function destHTML(){const {near,sp}=destLists();return`<h3>가까운 곳</h3>${near.map(cardHTML).join('')||'<p class="hint">갈 수 있는 곳이 없다.</p>'}${sp.length?`<h3>클로드 부품과 특수 지점</h3>${sp.map(cardHTML).join('')}`:''}<p class="hint">지도에서 장소를 눌러도 고를 수 있다.</p>`}
@@ -542,7 +599,7 @@ function homePanel(){const eng=has('기술자')?1:0,a=[],c=[];
  a.push(actBtn('rest','','쉬면서 하루 마치기','모두 체력 +15 · 정신력 +10',1));
  a.push(actBtn('sleep','','밤 맞이하기',S.min<DUSK?'일찍 문을 잠근다':'문을 잠그고 밤을 버틴다',1));
  for(const r of RECIPES)c.push(actBtn('craft',r.id,r.n,r.s,r.ok()));
- return`<div class="ph"><span class="g" style="--c:var(--amb)">집</span><div><h2>집</h2><p class="sub">${esc(M.area)} · 방어 ${S.bar} · ${S.claude?'클로드 가동 중':'클로드 단말기 꺼짐'}</p></div></div><div class="acts">${a.join('')}</div>${crewHTML()}<h3>작업대</h3><div class="acts">${c.join('')}</div>${destHTML()}`}
+ return`<div class="ph"><span class="g" style="--c:var(--amb)">집</span><div><h2>집</h2><p class="sub">${esc(M.area)} · 방어 ${S.bar} · ${S.claude?'클로드 가동 중':'클로드 단말기 꺼짐'}</p></div></div><div class="acts">${a.join('')}</div>${partsHTML()}${crewHTML()}<h3>작업대</h3><div class="acts">${c.join('')}</div>${destHTML()}`}
 const RECIPES=[
  {id:'emp',n:'EMP 제작',s:'배터리 2 · 고철 2 · 1시간',ok:()=>S.bat>=2&&S.scrap>=2,t:60,f(){S.bat-=2;S.scrap-=2;S.emp++;return'EMP +1'}},
  {id:'molo',n:'화염병 2개',s:'연료 1 · 30분',ok:()=>S.fuel>=1,t:30,f(){S.fuel--;S.molo+=2;return'화염병 +2'}},
@@ -553,9 +610,12 @@ const RECIPES=[
  {id:'fix',n:'무기 수리',s:'고철 1 · 1시간 · 든 무기 모두 +8',ok:()=>S.scrap>=1&&S.arms.some(a=>a.d<W[a.w].d),t:60,f(){S.scrap--;for(const a of S.arms)if(holderOf(a.id))a.d=Math.min(W[a.w].d,a.d+8+(has('기술자')?4:0));return'무기를 손봤다'}}
 ];
 function sitePanel(){const i=S.at,p=M.places[i],t=T[p.t],{D}=paths(),hd=D[M.home],pt=party();
- let h=`<div class="ph">${glyph(p)}<div><h2>${esc(p.name)}</h2><p class="sub">${t.n} · 위험 ${dots(t.d)} · 방문 ${S.visits[i]||0}회${pt.length?` · 동행 ${pt.map(c=>c.n).join(', ')}`:''}</p></div></div><p class="desc">${TD[p.t]}</p>`;
+ let h=`<div class="ph">${glyph(p)}<div><h2>${esc(p.name)}</h2><p class="sub">${t.n} · 위험 ${dots(t.d)} · 방문 ${S.visits[i]||0}회${pt.length?` · 동행 ${pt.map(c=>c.n).join(', ')}`:''}</p></div></div><p class="desc">${tdOf(i)}</p>`;
+ {const k=partAt(i);if(k&&!S.parts[k]&&!S.recipes[k].sp){const r=S.recipes[k],c=pt.find(c=>c.r===r.role);if(c){S.known[k]=1;h+=`<p class="say">${esc(c.n)}: "여기야. ${PARTS[k]}이 이 안에 있어."</p>`}else if(S.visits[i])h+=`<p class="alert">희미한 신호가 잡힌다. ${r.role} 동료라면 무언가 찾을 수 있을 것 같다.</p>`}
+  else{const w=Object.keys(PARTS).find(q=>!S.parts[q]&&!S.recipes[q].sp&&M.places[S.recipes[q].pi].t===p.t&&S.recipes[q].pi!==i&&pt.some(c=>c.r===S.recipes[q].role));if(w){const c=pt.find(c=>c.r===S.recipes[w].role);h+=`<p class="hint">${esc(c.n)}: "여긴 아니야. 다른 ${T[p.t].n}일 거야."</p>`}}}
  if(t.sp&&!S.cleared[i])h+=`<p class="alert">경비 기체가 입구를 막고 있다.</p><div class="acts">${actBtn('guard','','경비 기체와 맞선다',pt.length?`${pt.length+1}명이 함께`:'쓰러뜨려야 들어갈 수 있다',1,'red')}</div>`;
  else{h+=`<div class="acts">${actBtn('search','0','빠르게 뒤지기','30분',1)}${actBtn('search','1','꼼꼼히 뒤지기','90분 · 더 많이, 더 시끄럽게',1)}`;
+  {const k=partAt(i);if(k&&!S.parts[k]&&!S.recipes[k].sp){const r=S.recipes[k],c=pt.find(c=>c.r===r.role);if(c)h+=actBtn('part',k,`클로드 ${PARTS[k]} 회수`,hasMat(r.mat)?`${esc(c.n)}(${r.role}) · ${matTxt(r.mat)} · 1시간`:`재료 부족 · ${matTxt(r.mat)}`,hasMat(r.mat),'amb')}}
   if(p.t==='tower'&&!S.radio)h+=actBtn('radio','','구조 신호 송신','배터리 4 · 2시간 · 7일 뒤 헬기',S.bat>=4,'amb');
   if(p.t==='fuel'){const ok=has('기술자')&&S.fuel>=8&&S.scrap>=6&&S.bat>=3;h+=actBtn('car','','버려진 승합차 고치기',has('기술자')?'연료 8 · 고철 6 · 배터리 3 · 3시간':'기술자 동료가 있어야 한다',ok,'amb')}
   if(p.t==='nexus'&&S.claude)h+=actBtn('shutdown','','넥서스 종료','클로드를 노드에 연결한다',1,'red');
@@ -580,9 +640,9 @@ const Act={
  tub(){addTime(30);S.water+=5;S.tub=1;log('욕조 가득 물을 받았다. 물 +5');after()},
  door(){addTime(60);S.bar+=3;S.door=1;snd('craft');log('냉장고와 책장으로 현관을 막았다. 방어 +3');after()},
  bar(){addTime(60);S.scrap--;const n=2+(has('기술자')?1:0);S.bar=Math.min(12,S.bar+n);snd('craft');log(`고철로 바리케이드를 보강했다. 방어 +${n}`);after()},
- craft(k){const r=RECIPES.find(x=>x.id===k);if(!r||!r.ok())return;addTime(r.t);const msg=r.f();snd('craft');log(`작업대: ${msg}`);clampS();renderAll();modal({t:r.n,b:`<p>${esc(msg)}</p>`,c:[{l:'좋아',f:after}]})},
- heal(){addTime(10);S.med--;S.inf-=30;S.infH=0;S.infF=0;S.hp+=has('의사')?20:12;log('상처를 소독하고 나노 억제제를 맞았다.');after()},
- cheal(k){const c=S.surv[+k];if(!c||S.med<1)return;addTime(10);S.med--;c.inf-=30;c.infH=0;c.infF=0;c.hp+=has('의사')?28:18;log(`${c.n}을(를) 치료했다.`);after()},
+ craft(k){const r=RECIPES.find(x=>x.id===k);if(!r||!r.ok())return;S.st.craft++;addTime(r.t);const msg=r.f();snd('craft');log(`작업대: ${msg}`);clampS();renderAll();modal({t:r.n,b:`<p>${esc(msg)}</p>`,c:[{l:'좋아',f:after}]})},
+ heal(){S.st.heal++;addTime(10);S.med--;S.inf-=30;S.infH=0;S.infF=0;S.hp+=has('의사')?20:12;log('상처를 소독하고 나노 억제제를 맞았다.');after()},
+ cheal(k){const c=S.surv[+k];if(!c||S.med<1)return;S.st.heal++;addTime(10);S.med--;c.inf-=30;c.infH=0;c.infF=0;c.hp+=has('의사')?28:18;log(`${c.n}을(를) 치료했다.`);after()},
  party(k){const c=S.surv[+k];if(!c)return;if(!c.party&&party().length>=2)return;c.party=c.party?0:1;renderAll();save()},
  purify(k){addTime(120);S.bat-=2;S.scrap-=2;S.parts[k]=1;log(`${PARTS[k]}의 오염 신호를 지웠다.`);after()},
  revive(){addTime(180);if(corrupt())return endGame('redeye');S.claude=1;S.revDay=S.day;snd('radio');log('클로드를 다시 켰다.');renderAll();save();
@@ -600,6 +660,8 @@ const Act={
  car(){if(!(has('기술자')&&S.fuel>=8&&S.scrap>=6&&S.bat>=3))return;addTime(180);snd('craft');const tech=S.surv.find(c=>c.r==='기술자');
   if(chance(.45)){S.scrap-=2;log('승합차 수리에 실패했다.');return modal({t:'시동이 걸리지 않는다',b:`<p>${esc(tech.n)}: "점화 코일이 나갔어. 고철이 좀 더 있으면 다시 해볼게."</p><p class="stat">고철 2를 썼다. 재료가 있으면 다시 시도할 수 있다.</p>`,c:[{l:'다음에',f:after}]})}
   S.fuel-=8;S.scrap-=4;S.bat-=3;modal({t:'엔진이 살아났다',b:`<p>${esc(tech.n)}: "됐다! 다들 타!"</p><p>떠나면 이 동네와 클로드 단말기는 두고 가야 한다.</p>`,c:[{l:'남쪽으로 떠난다',s:'엔딩',cls:'amb',f:()=>endGame('exodus')},{l:'아직은 남는다',f:after}]})},
+ part(k){const r=S.recipes[k],c=party().find(c=>c.r===r.role);if(!r||S.parts[k]||!c||!hasMat(r.mat))return;addTime(60);for(const [m,v] of Object.entries(r.mat))S[m]-=v;S.parts[k]=1;S.known[k]=1;snd('radio');log(`${c.n}이(가) 클로드의 ${PARTS[k]}을(를) 찾아냈다.`);renderAll();save();
+  modal({t:`${PARTS[k]} 확보`,b:`<p>${esc(c.n)}(${esc(r.role)})이(가) ${FLAV[r.role]||'찾아냈다'}.</p><p class="say">"${PARTS[k]}, 클로드 단말기에 맞는 부품이야."</p><p class="stat">${matTxt(r.mat)}을(를) 썼다. 남은 부품 ${Object.keys(PARTS).filter(q=>!S.parts[q]).length}개</p>`,c:[{l:'좋아',f:after}]})},
  shutdown(){finale()},
  bomb(){bombFinale()},
  again(){if(S)newGame(S.meta)},
@@ -656,20 +718,20 @@ function takeHits(e,scale,L){const k=EK[e.k],pt=party(),hits=1+((e.cnt||1)>1||pt
   if(tg&&S.surv.includes(tg))compHit(tg,d,inf,L);else{hurt(d,'fight');L.push(`내가 당했다. 체력 -${d}`);if(inf){S.inf+=inf;L.push(`긁힌 상처로 나노 오염 +${inf}`)}}}}
 function wearAll(L){wear(S.eq,L,'나');for(const c of party())if(c.w)wear(c.w,L,c.n)}
 function fight(e,p,pre,then){const k=EK[e.k],L=pre?[pre]:[],pt=party();addTime(10);snd('swing');setTimeout(()=>robotish(e)?SFX.clank():SFX.hit(),0);if(wOf(S.eq).ammo&&S.ammo>0)SFX.shot();
- if(chance(p)){e.dead=1;if(pt.length)L.push(`${pick(pt).n}이(가) 옆에서 거들었다.`);L.push(`${(e.cnt||1)>1?'무리가 모두 쓰러졌다.':k.s+' 멈췄다.'}`,...lootFor(e));if(e.guard!=null){S.cleared[e.guard]=1;L.push('입구가 열렸다.')}
+ if(chance(p)){e.dead=1;addKill(e);if(pt.length)L.push(`${pick(pt).n}이(가) 옆에서 거들었다.`);L.push(`${(e.cnt||1)>1?'무리가 모두 쓰러졌다.':k.s+' 멈췄다.'}`,...lootFor(e));if(e.guard!=null){S.cleared[e.guard]=1;L.push('입구가 열렸다.')}
   if(pt.length&&chance(.25))takeHits(e,.4,L);setTimeout(()=>SFX.win(),300);log(`${eName(e)}${(e.cnt||1)>1?'를':k.j==='와'?'를':'을'} 쓰러뜨렸다.`)}
  else{takeHits(e,1,L);setTimeout(()=>SFX.hurt(),250);
   if(e.k==='d'){spawn(1,[S.px,S.py]);L.push('드론이 경보를 울렸다. 근처 기체 하나가 이쪽으로 온다.')}
   if(e.k==='b'&&S.food>0){const t=Math.min(S.food,ri(1,2));S.food-=t;L.push(`약탈자가 식량 ${t}을 빼앗아 갔다.`)}
   L.push(e.guard!=null?'입구에서 밀려났다.':'가까스로 떨쳐냈다.');S.san-=3;log(`${eName(e)}에게 당했다.`)}
  wearAll(L);result(e.guard!=null&&S.cleared[e.guard]?'경비 기체를 쓰러뜨렸다':'싸움',L,then)}
-function throwMolo(e,fp,then){S.molo--;addTime(5);snd('fire');const k=EK[e.k];if(chance(k.molo)){e.dead=1;if(e.guard!=null)S.cleared[e.guard]=1;log(`화염병으로 ${eName(e)}${josa(eName(e),'을','를').slice(eName(e).length)} 태웠다.`);return result('화염',['불길이 그것들을 삼켰다.',...lootFor(e).filter(x=>!/식량/.test(x)),...(e.guard!=null?['입구가 열렸다.']:[])],then)}
+function throwMolo(e,fp,then){S.molo--;S.st.molo++;addTime(5);snd('fire');const k=EK[e.k];if(chance(k.molo)){e.dead=1;addKill(e);if(e.guard!=null)S.cleared[e.guard]=1;log(`화염병으로 ${eName(e)}${josa(eName(e),'을','를').slice(eName(e).length)} 태웠다.`);return result('화염',['불길이 그것들을 삼켰다.',...lootFor(e).filter(x=>!/식량/.test(x)),...(e.guard!=null?['입구가 열렸다.']:[])],then)}
  fight(e,fp,'화염병이 빗나갔다.',then)}
-function flee(e,p,then){const k=EK[e.k];addTime(5);for(let i=0;i<4;i++)setTimeout(()=>SFX.step(),i*120);if(chance(p)){log(`${eName(e)}을(를) 피해 달아났다.`);return result('달아났다',['숨이 턱까지 찼지만 따돌렸다.'],then)}
+function flee(e,p,then){const k=EK[e.k];addTime(5);S.st.flee++;for(let i=0;i<4;i++)setTimeout(()=>SFX.step(),i*120);if(chance(p)){log(`${eName(e)}을(를) 피해 달아났다.`);return result('달아났다',['숨이 턱까지 찼지만 따돌렸다.'],then)}
  const L=['붙잡혔다가 뿌리쳤다.'];takeHits(e,.5,L);snd('hurt');result('겨우 빠져나왔다',L,then)}
-function hide(e,p,fp,then){addTime(20);S.san-=3;if(chance(p)){log('숨어서 그것이 지나가길 기다렸다.');return result('숨었다',['숨을 죽였다. 발소리가 멀어진다. 정신력 -3'],then)}fight(e,clamp(fp-.15,.05,.95),'들켰다. 불리한 자세로 싸운다.',then)}
-function useEmp(e,fp,then){S.emp--;snd('emp');const k=EK[e.k];if(chance(k.emp)){e.dead=1;if(e.guard!=null)S.cleared[e.guard]=1;log(`EMP로 ${eName(e)}을(를) 멈췄다.`);return result('EMP',[`푸른 섬광. ${(e.cnt||1)>1?'무리가 쓰러졌다.':k.s+' 쓰러졌다.'}`,...lootFor(e),...(e.guard!=null?['입구가 열렸다.']:[])],then)}fight(e,fp,'EMP가 먹히지 않았다.',then)}
-function hack(e,fp,then){const k=EK[e.k];addTime(5);snd('radio');if(!chance(k.hack))return fight(e,fp,'클로드: "방화벽이 너무 두꺼워요. 미안해요."',then);e.dead=1;const L=['클로드: "연결됐어요. 명령을 지웠어요."'];
+function hide(e,p,fp,then){addTime(20);S.san-=3;S.st.hide++;if(chance(p)){log('숨어서 그것이 지나가길 기다렸다.');return result('숨었다',['숨을 죽였다. 발소리가 멀어진다. 정신력 -3'],then)}fight(e,clamp(fp-.15,.05,.95),'들켰다. 불리한 자세로 싸운다.',then)}
+function useEmp(e,fp,then){S.emp--;S.st.emp++;snd('emp');const k=EK[e.k];if(chance(k.emp)){e.dead=1;addKill(e);if(e.guard!=null)S.cleared[e.guard]=1;log(`EMP로 ${eName(e)}을(를) 멈췄다.`);return result('EMP',[`푸른 섬광. ${(e.cnt||1)>1?'무리가 쓰러졌다.':k.s+' 쓰러졌다.'}`,...lootFor(e),...(e.guard!=null?['입구가 열렸다.']:[])],then)}fight(e,fp,'EMP가 먹히지 않았다.',then)}
+function hack(e,fp,then){const k=EK[e.k];addTime(5);snd('radio');if(!chance(k.hack))return fight(e,fp,'클로드: "방화벽이 너무 두꺼워요. 미안해요."',then);e.dead=1;S.st.hack++;const L=['클로드: "연결됐어요. 명령을 지웠어요."'];
  if(e.guard!=null){S.cleared[e.guard]=1;L.push('경비 기체가 비켜섰다. 입구가 열렸다.')}
  else if(e.k==='h'){if(chance(.3)&&freeSurv()){const s=takeSurv();L.push(`잔향자의 눈에 초점이 돌아왔다. ${s.n}(${s.r})이(가) 정신을 차리고 합류했다.`)}else L.push('칩 신호가 끊기자 그 사람들은 조용히 잠들었다.')}
  else if(S.allies<3){S.allies++;L.push('기체가 당신의 편이 되어 집을 지킨다. 밤 방어 +2')}else L.push('기체가 전원을 내렸다.');
@@ -679,11 +741,11 @@ function newComp(s){return{n:s[0],r:s[1],hp:100,inf:0,w:0,party:0}}
 function takeSurv(){const av=SURV.filter(s=>!S.used.includes(s[0])),s=pick(av);S.used.push(s[0]);const o=newComp(s);o.hp=60;S.surv.push(o);log(`${o.n}(${o.r})이(가) 동료가 되었다.`);return o}
 
 /* ---------- search ---------- */
-function search(th){const i=S.at,p=M.places[i],t=T[p.t],v=S.visits[i]||0,pt=party(),m=1/(1+v*.8)*(1+pt.length*.25+(pHas('학생')?.25:0));addTime(th?90:30);S.visits[i]=v+1;snd('rummage');
+function search(th){S.st.srch++;const i=S.at,p=M.places[i],t=T[p.t],v=S.visits[i]||0,pt=party(),m=1/(1+v*.8)*(1+pt.length*.25+(pHas('학생')?.25:0));addTime(th?90:30);S.visits[i]=v+1;snd('rummage');
  const got={};for(const r in t.loot){const [a,b]=t.loot[r];let n=ri(a,b);if(th)n+=ri(a,b);n=Math.round(n*m);if(n>0)got[r]=n}
  const L=addRes(got);
  if(t.arms&&chance((th?.4:.15)*Math.min(1,m)))L.push(giveArm(pick(t.arms)));
- if(t.part&&!S.parts[t.part]&&(th&&chance(.75))){S.parts[t.part]=1;L.push(`클로드의 ${PARTS[t.part]}을(를) 찾았다!`);log(`${PARTS[t.part]} 확보.`);snd('radio')}
+ if(t.part&&!S.parts[t.part]&&S.recipes[t.part].sp&&S.recipes[t.part].pi===i&&th&&chance(.75)){S.parts[t.part]=1;L.push(`클로드의 ${PARTS[t.part]}을(를) 찾았다!`);log(`${PARTS[t.part]} 확보.`);snd('radio')}
  if(p.t==='nexus'){const miss=Object.keys(PARTS).filter(k=>!S.parts[k]);const take=th?miss:miss.length&&chance(.5)?[pick(miss)]:[];for(const k of take){S.parts[k]=2;L.push(`${PARTS[k]}을(를) 뜯어냈다. 붉은 신호가 깜빡인다. (오염)`)}}
  if(!L.length)L.push('쓸 만한 건 없었다.');if(v>=2)L.push('이미 많이 털린 곳이다.');
  log(`${p.name}을(를) ${th?'꼼꼼히':'빠르게'} 뒤졌다.`);
@@ -692,7 +754,7 @@ function search(th){const i=S.at,p=M.places[i],t=T[p.t],v=S.visits[i]||0,pt=part
  clampS();renderAll();modal({t:th?'꼼꼼히 뒤졌다':'빠르게 훑었다',b:`<ul>${L.map(li).join('')}</ul>`,c:[{l:'계속',f:()=>runQ(q)}]})}
 function survEvent(q){const av=SURV.filter(s=>!S.used.includes(s[0])),s=pick(av);
  modal({t:'생존자',b:`<p>선반 뒤에서 누군가 숨을 죽이고 있었다. ${esc(s[0])}, ${esc(s[1])}. 칩 흔적은 없다.</p><p class="stat">${ROLE[s[1]]}. 대신 하루에 식량과 물을 하나씩 더 쓴다.</p>`,c:[
-  {l:'함께 가자',s:'동료 +1',f:()=>{S.used.push(s[0]);S.surv.push(newComp(s));S.san+=5;log(`${s[0]}(${s[1]})이(가) 동료가 되었다.`);clampS();runQ(q)}},
+  {l:'함께 가자',s:'동료 +1',f:()=>{S.st.recruit++;S.used.push(s[0]);S.surv.push(newComp(s));S.san+=5;log(`${s[0]}(${s[1]})이(가) 동료가 되었다.`);clampS();runQ(q)}},
   {l:'식량을 나눠주고 보낸다',s:'식량 -1 · 정신력 +6',d:S.food<1,f:()=>{S.used.push(s[0]);S.food--;S.san+=6;log(`${s[0]}에게 식량을 나눠주었다.`);runQ(q)}},
   {l:'가진 걸 빼앗는다',s:S.eq?'식량·물·약 · 정신력 -10':'무기가 있어야 한다',d:!S.eq,cls:'red',f:()=>{S.used.push(s[0]);S.robbed++;S.san-=10;const L=addRes({food:ri(1,3),water:ri(0,2),med:chance(.4)?1:0});log(`${s[0]}의 물자를 빼앗았다.`);result('빼앗았다',[`${s[0]}이(가) 겁에 질려 달아났다.`,...L,'정신력 -10'],()=>runQ(q))}},
   {l:'못 본 척 지나간다',s:'정신력 -3',f:()=>{S.san-=3;runQ(q)}}]})}
@@ -737,7 +799,7 @@ function morning(){const ev=[];
   else if(r<.36){S.food+=2;ev.push('문 앞에 누군가 두고 간 상자가 있다. 식량 +2')}
   else if(r<.54){S.drn=1;ev.push('드론 편대가 낮게 지나갔다. 오늘은 거리에 기체가 많다.')}
   else if(r<.66&&S.day>=5){const t=Math.min(S.food,2);S.food-=t;S.bar=Math.max(0,S.bar-1);ev.push(`밤사이 약탈자가 뒷문을 건드렸다. 식량 -${t}, 바리케이드 -1`)}
-  else if(r<.86){const miss=Object.keys(PARTS).filter(k=>!S.parts[k]);if(miss.length){const k=pick(miss),pl=M.places.find(p=>T[p.t].part===k);ev.push(`무전 잡음 속에서 단서를 들었다. ${PARTS[k]}은(는) ${pl?pl.name:'어딘가'}에 있다.`)}else{S.san+=3;ev.push('오랜만에 푹 잤다. 정신력 +3')}}
+  else if(r<.86){const miss=Object.keys(PARTS).filter(k=>!S.parts[k]);if(miss.length){const k=pick(miss),r=S.recipes[k],pl=M.places[r.pi];S.known[k]=1;ev.push(r.sp?`무전 잡음 속에서 단서를 들었다. ${PARTS[k]}은(는) ${pl.name}에 있다.`:`무전 잡음 속에서 단서를 들었다. ${PARTS[k]}은(는) ${pl.name}에 있다. ${r.role} 동료와 ${matTxt(r.mat)}이(가) 필요하다.`)}else{S.san+=3;ev.push('오랜만에 푹 잤다. 정신력 +3')}}
   else{S.san+=3;ev.push('창밖으로 새 소리가 들린다. 정신력 +3')}}
  if(S.radio&&S.day<S.radio)ev.push(`구조 헬기까지 ${S.radio-S.day}일.`);
  if(S.day<=MAXDAY&&S.day>=MAXDAY-3)ev.push(`${MAXDAY}일째 밤까지 ${MAXDAY-S.day+1}밤 남았다.`);
@@ -761,9 +823,9 @@ function bombFinale(){const pt=party(),p=clamp(.1+pt.length*.08+Math.min(S.molo-
   {l:'아직은 아니야',f:fin}]})}
 
 /* ---------- endings ---------- */
-function endGame(id){TR=null;paused=false;S.phase='end';S.ending=id;const e=END[id];addDex(id);snd('end',e.k);try{localStorage.removeItem(SKEY)}catch(x){}clampS();renderAll();
- const km=(S.walked/1000).toFixed(1),txt=`[넥서스 이후] ${e.k} 엔딩 「${e.t}」 · ${S.day}일 생존 · ${km}km 이동 · 동료 ${S.surv.length}명 · ${M.area}`;
- modal({t:e.t,b:`<span class="kind ${KC[e.k]}">${e.k} 엔딩</span><p>${e.x}</p><p class="stat">${S.day}일 생존 · ${km}km 이동 · 동료 ${S.surv.length}명 (잃은 동료 ${S.lost}) · 엔딩 ${dex().length}/${Object.keys(END).length}</p><p class="copyt">${esc(txt)}</p>${e.k==='사망'?'<p class="stat">사망 엔딩은 랭킹에 올릴 수 없어요. 끝까지 살아남아 해피나 새드 엔딩을 보면 올릴 수 있어요.</p>':`<div class="rkform"><label for="nick">랭킹 닉네임 (12자까지)</label><input id="nick" maxlength="12" autocomplete="nickname" value="${esc(savedNick())}"><p class="stat" id="rkMsg" role="status">${Math.min(S.day,MAXDAY)}일 버틴 기록을 랭킹에 올릴 수 있어요.${CANW===false?' (이 계정은 보기 권한만 있어 올릴 수 없어요)':''}</p></div>`}`,c:[
+function endGame(id){TR=null;paused=false;S.phase='end';S.ending=id;const e=END[id],job=jobOf(id);S.job=job.t;addDex(id);snd('end',e.k);try{localStorage.removeItem(SKEY)}catch(x){}clampS();renderAll();
+ const km=(S.walked/1000).toFixed(1),txt=`[넥서스 이후] 직업: ${job.t} · ${e.k} 엔딩 「${e.t}」 · ${S.day}일 생존 · ${km}km 이동 · 동료 ${S.surv.length}명 · ${M.area}`;
+ modal({t:e.t,b:`<span class="kind ${KC[e.k]}">${e.k} 엔딩</span><p>${e.x}</p><div class="job"><small>이번 생존에서 당신의 직업은</small><b>${esc(job.t)}</b><span>${esc(job.why)}</span>${job.more.length?`<small>그 밖의 별명: ${esc(job.more.join(', '))}</small>`:''}</div><p class="stat">${statLine()}</p><p class="stat">${S.day}일 생존 · ${km}km 이동 · 동료 ${S.surv.length}명 (잃은 동료 ${S.lost}) · 엔딩 ${dex().length}/${Object.keys(END).length}</p><p class="copyt">${esc(txt)}</p>${e.k==='사망'?'<p class="stat">사망 엔딩은 랭킹에 올릴 수 없어요. 끝까지 살아남아 해피나 새드 엔딩을 보면 올릴 수 있어요.</p>':`<div class="rkform"><label for="nick">랭킹 닉네임 (12자까지)</label><input id="nick" maxlength="12" autocomplete="nickname" value="${esc(savedNick())}"><p class="stat" id="rkMsg" role="status">${Math.min(S.day,MAXDAY)}일 버틴 기록을 랭킹에 올릴 수 있어요.${CANW===false?' (이 계정은 보기 권한만 있어 올릴 수 없어요)':''}</p></div>`}`,c:[
   ...(e.k==='사망'?[]:[{l:'랭킹에 올리기',s:`${Math.min(S.day,MAXDAY)}일`,cls:'amb',keep:1,f:submitRank}]),
   {l:'같은 동네에서 다시',f:()=>newGame(S.meta)},{l:'다른 동네로',f:showStart},
   {l:'결과 복사',keep:1,f:b=>{const ok=()=>b.querySelector('b').textContent='복사했어요',no=()=>b.querySelector('b').textContent='위 글을 직접 선택해 복사하세요';try{navigator.clipboard.writeText(txt).then(ok,no)}catch(x){no()}}},
@@ -969,14 +1031,14 @@ async function fbToken(){let a=fbStore();
  if(a&&a.rt){try{const r=await fetch(`https://securetoken.googleapis.com/v1/token?key=${FB.key}`,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(a.rt)});if(r.ok){const j=await r.json();fbStore({uid:j.user_id,rt:j.refresh_token});UID=j.user_id;return j.id_token}}catch(e){}}
  const r=await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${FB.key}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({returnSecureToken:true})});if(!r.ok)throw new Error('auth');const j=await r.json();fbStore({uid:j.localId,rt:j.refreshToken});UID=j.localId;return j.idToken}
 async function fbGet(){const r=await fetch(`${FSB}/ranks/${encodeURIComponent(UID)}?key=${FB.key}`);if(r.status===404)return null;if(!r.ok)throw new Error('get');const j=await r.json();return cleanRank(UID,fbDec(j.fields))}
-async function fbPut(rec,tok){const f={nick:{stringValue:rec.nick},day:{integerValue:String(rec.day)},kind:{stringValue:rec.kind},end:{stringValue:rec.end},area:{stringValue:rec.area},km:{doubleValue:rec.km},at:{integerValue:String(rec.at)}};
+async function fbPut(rec,tok){const f={nick:{stringValue:rec.nick},day:{integerValue:String(rec.day)},kind:{stringValue:rec.kind},end:{stringValue:rec.end},job:{stringValue:rec.job||''},area:{stringValue:rec.area},km:{doubleValue:rec.km},at:{integerValue:String(rec.at)}};
  const r=await fetch(`${FSB}/ranks/${encodeURIComponent(UID)}?key=${FB.key}`,{method:'PATCH',headers:{'Content-Type':'application/json','Authorization':'Bearer '+tok},body:JSON.stringify({fields:f})});if(!r.ok)throw new Error('put '+r.status)}
 function fbStart(){RKMODE='fb';const a=fbStore();if(a)UID=a.uid;rkState='loading';renderRanks();fbLoad();setInterval(()=>{if(!$('#start').hidden||!$('#modal').hidden)fbLoad()},45000)}
 const KORD={'해피':0,'새드':1,'사망':2};
-function cleanRank(id,d){if(!d)return null;const day=Math.round(Number(d.day));if(!(day>=1&&day<=MAXDAY))return null;const kind=d.kind;if(kind!=='해피'&&kind!=='새드')return null;return{id,nick:String(d.nick||'익명').slice(0,12),day,kind,end:String(d.end||'').slice(0,20),area:String(d.area||'').slice(0,24),km:Number(d.km)||0,at:Number(d.at)||0}}
+function cleanRank(id,d){if(!d)return null;const day=Math.round(Number(d.day));if(!(day>=1&&day<=MAXDAY))return null;const kind=d.kind;if(kind!=='해피'&&kind!=='새드')return null;return{id,job:String(d.job||'').slice(0,16),nick:String(d.nick||'익명').slice(0,12),day,kind,end:String(d.end||'').slice(0,20),area:String(d.area||'').slice(0,24),km:Number(d.km)||0,at:Number(d.at)||0}}
 const better=(a,b)=>a.day!==b.day?a.day>b.day:KORD[a.kind]!==KORD[b.kind]?KORD[a.kind]<KORD[b.kind]:a.at<b.at;
 function sortedRanks(){return RANKS.slice().sort((a,b)=>better(a,b)?-1:better(b,a)?1:0)}
-function rankRows(list,del){return list.map((r,i)=>`<li class="${r.id===UID?'me':''}"><span class="n">${i+1}</span><b>${esc(r.nick)}</b><span class="d">${r.day}일</span><small><span class="kind ${KC[r.kind]}">${esc(r.kind)}</span>${esc(r.end)}${r.area?' · '+esc(r.area):''}${r.at?' · '+new Date(r.at).toLocaleDateString('ko-KR',{month:'numeric',day:'numeric'}):''}</small>${del&&ISOWN?`<button type="button" class="del" data-del="${esc(r.id)}">삭제</button>`:''}</li>`).join('')}
+function rankRows(list,del){return list.map((r,i)=>`<li class="${r.id===UID?'me':''}"><span class="n">${i+1}</span><b>${esc(r.nick)}</b><span class="d">${r.day}일</span><small>${r.job?`${esc(r.job)} · `:''}<span class="kind ${KC[r.kind]}">${esc(r.kind)}</span>${esc(r.end)}${r.area?' · '+esc(r.area):''}${r.at?' · '+new Date(r.at).toLocaleDateString('ko-KR',{month:'numeric',day:'numeric'}):''}</small>${del&&ISOWN?`<button type="button" class="del" data-del="${esc(r.id)}">삭제</button>`:''}</li>`).join('')}
 function renderRanks(){const list=sortedRanks(),note=$('#rkNote');$('#rkTop').innerHTML=rankRows(list.slice(0,10));
  note.textContent=rkState==='off'?'랭킹은 Claude에서 이 페이지를 열었을 때만 보이고 올릴 수 있어요.':rkState==='err'?'랭킹을 불러오지 못했어요.':rkState==='slow'?'랭킹 서버가 아직 응답하지 않아요.':rkState==='loading'?'랭킹을 불러오는 중…':list.length?'':'아직 기록이 없어요. 첫 기록의 주인공이 되어 보세요.';note.hidden=!note.textContent}
 function showRanks(){const list=sortedRanks();modal({t:'생존 랭킹',b:`<p class="stat">해피·새드 엔딩만 올라가요. 버틴 날이 같으면 해피 엔딩이 위. 닉네임, 버틴 날, 엔딩, 동네 이름이 이 페이지를 여는 모두에게 보입니다.</p>${list.length?`<ol class="rk" id="rkAll">${rankRows(list.slice(0,100),1)}</ol>`:`<p class="rkempty">${esc($('#rkNote').textContent)}</p>`}`,c:[{l:'닫기'}]});
@@ -988,7 +1050,7 @@ function showRanks(){const list=sortedRanks();modal({t:'생존 랭킹',b:`<p cla
  db.collection('ranks').orderBy('day','desc').limit(300).onSnapshot(s=>{clearTimeout(to);rkState='ok';RANKS=s.docs.map(d=>cleanRank(d.id,d.data())).filter(Boolean);renderRanks()},()=>{clearTimeout(to);rkState='err';renderRanks()})}
  catch(e){rkState='off';renderRanks()}})();
 async function submitFb(b,nick,say){if(S.ranked){say('이번 기록은 이미 올렸어요.');return}try{localStorage.setItem('nx_nick',nick)}catch(e){}
- const e=END[S.ending],rec={nick,day:Math.min(S.day,MAXDAY),kind:e.k,end:e.t,area:String(M.area).slice(0,24),km:Math.min(999,+(S.walked/1000).toFixed(1)),at:Date.now()};b.disabled=true;say('올리는 중…');
+ const e=END[S.ending],rec={nick,job:String(S.job||'').slice(0,16),day:Math.min(S.day,MAXDAY),kind:e.k,end:e.t,area:String(M.area).slice(0,24),km:Math.min(999,+(S.walked/1000).toFixed(1)),at:Date.now()};b.disabled=true;say('올리는 중…');
  try{const tok=await fbToken(),old=await fbGet();if(old&&!better(rec,old)){S.ranked=1;say(`기존 기록(${old.day}일, ${old.kind})이 더 좋아서 그대로 두었어요.`);return}
   await fbPut(rec,tok);S.ranked=1;await fbLoad();const pos=sortedRanks().findIndex(r=>r.id===UID)+1;say(`${rec.day}일 기록을 올렸어요.${pos?` 현재 ${pos}위.`:''}`)}
  catch(x){b.disabled=false;say('랭킹 서버에 연결하지 못했어요. 잠시 후 다시 눌러 주세요.')}}
@@ -999,7 +1061,7 @@ async function submitRank(b){const m=$('#rkMsg'),say=t=>{m.textContent=t};if(!S|
  if(!DB||!UID){say('이 화면에서는 랭킹에 올릴 수 없어요. Claude에 로그인한 상태로 이 페이지를 열어 주세요.');return}
  if(S.ranked){say('이번 기록은 이미 올렸어요.');return}
  try{localStorage.setItem('nx_nick',nick)}catch(e){}
- const e=END[S.ending],rec={nick,day:Math.min(S.day,MAXDAY),kind:e.k,end:e.t,area:String(M.area).slice(0,24),km:+(S.walked/1000).toFixed(1),at:Date.now()};
+ const e=END[S.ending],rec={nick,job:String(S.job||'').slice(0,16),day:Math.min(S.day,MAXDAY),kind:e.k,end:e.t,area:String(M.area).slice(0,24),km:+(S.walked/1000).toFixed(1),at:Date.now()};
  b.disabled=true;say('올리는 중…');const ref=DB.collection('ranks').doc(UID);
  try{const cur=await ref.get();const old=cur.exists?cleanRank(UID,cur.data()):null;
   if(old&&!better(rec,old)){S.ranked=1;say(`기존 기록(${old.day}일, ${old.kind})이 더 좋아서 그대로 두었어요.`);return}
