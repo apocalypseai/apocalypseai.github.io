@@ -952,7 +952,18 @@ $('#zIn').onclick=()=>{V.s=clamp(V.s*1.3,.12,2.5)};$('#zOut').onclick=()=>{V.s=c
 window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#start').hidden&&S&&S.phase!=='end')$('#start').hidden=true});
 
 /* ---------- ranking ---------- */
-let DB=null,UID=null,ISOWN=false,CANW=null,RANKS=[],rkState='loading';
+let DB=null,UID=null,ISOWN=false,CANW=null,RANKS=[],rkState='loading',RKMODE='';
+const FB={pid:'apocalypseai-rank',key:'AIzaSyCYaga4YI-XJcULhirn0MJQhBuHCl5ohVM'},FSB=`https://firestore.googleapis.com/v1/projects/${FB.pid}/databases/(default)/documents`;
+function fbDec(f){const o={};for(const k in f||{}){const v=f[k];o[k]=v.stringValue!=null?v.stringValue:v.integerValue!=null?Number(v.integerValue):v.doubleValue!=null?Number(v.doubleValue):null}return o}
+async function fbLoad(){try{const r=await fetch(`${FSB}/ranks?pageSize=300&key=${FB.key}`);if(!r.ok)throw 0;const j=await r.json();RANKS=(j.documents||[]).map(d=>cleanRank(String(d.name).split('/').pop(),fbDec(d.fields))).filter(Boolean);rkState='ok'}catch(e){rkState=RANKS.length?'ok':'err'}renderRanks()}
+function fbStore(a){try{if(a)localStorage.setItem('nx_fb',JSON.stringify(a));return JSON.parse(localStorage.getItem('nx_fb')||'null')}catch(e){return a||null}}
+async function fbToken(){let a=fbStore();
+ if(a&&a.rt){try{const r=await fetch(`https://securetoken.googleapis.com/v1/token?key=${FB.key}`,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(a.rt)});if(r.ok){const j=await r.json();fbStore({uid:j.user_id,rt:j.refresh_token});UID=j.user_id;return j.id_token}}catch(e){}}
+ const r=await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${FB.key}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({returnSecureToken:true})});if(!r.ok)throw new Error('auth');const j=await r.json();fbStore({uid:j.localId,rt:j.refreshToken});UID=j.localId;return j.idToken}
+async function fbGet(){const r=await fetch(`${FSB}/ranks/${encodeURIComponent(UID)}?key=${FB.key}`);if(r.status===404)return null;if(!r.ok)throw new Error('get');const j=await r.json();return cleanRank(UID,fbDec(j.fields))}
+async function fbPut(rec,tok){const f={nick:{stringValue:rec.nick},day:{integerValue:String(rec.day)},kind:{stringValue:rec.kind},end:{stringValue:rec.end},area:{stringValue:rec.area},km:{doubleValue:rec.km},at:{integerValue:String(rec.at)}};
+ const r=await fetch(`${FSB}/ranks/${encodeURIComponent(UID)}?key=${FB.key}`,{method:'PATCH',headers:{'Content-Type':'application/json','Authorization':'Bearer '+tok},body:JSON.stringify({fields:f})});if(!r.ok)throw new Error('put '+r.status)}
+function fbStart(){RKMODE='fb';const a=fbStore();if(a)UID=a.uid;rkState='loading';renderRanks();fbLoad();setInterval(()=>{if(!$('#start').hidden||!$('#modal').hidden)fbLoad()},45000)}
 const KORD={'해피':0,'새드':1,'사망':2};
 function cleanRank(id,d){if(!d)return null;const day=Math.round(Number(d.day));if(!(day>=1&&day<=MAXDAY))return null;const kind=KC[d.kind]?d.kind:'사망';return{id,nick:String(d.nick||'익명').slice(0,12),day,kind,end:String(d.end||'').slice(0,20),area:String(d.area||'').slice(0,24),km:Number(d.km)||0,at:Number(d.at)||0}}
 const better=(a,b)=>a.day!==b.day?a.day>b.day:KORD[a.kind]!==KORD[b.kind]?KORD[a.kind]<KORD[b.kind]:a.at<b.at;
@@ -962,15 +973,22 @@ function renderRanks(){const list=sortedRanks(),note=$('#rkNote');$('#rkTop').in
  note.textContent=rkState==='off'?'랭킹은 Claude에서 이 페이지를 열었을 때만 보이고 올릴 수 있어요.':rkState==='err'?'랭킹을 불러오지 못했어요.':rkState==='slow'?'랭킹 서버가 아직 응답하지 않아요.':rkState==='loading'?'랭킹을 불러오는 중…':list.length?'':'아직 기록이 없어요. 첫 기록의 주인공이 되어 보세요.';note.hidden=!note.textContent}
 function showRanks(){const list=sortedRanks();modal({t:'생존 랭킹',b:`<p class="stat">버틴 날이 같으면 해피, 새드, 사망 엔딩 순. 닉네임, 버틴 날, 엔딩, 동네 이름이 이 페이지를 여는 모두에게 보입니다.</p>${list.length?`<ol class="rk" id="rkAll">${rankRows(list.slice(0,100),1)}</ol>`:`<p class="rkempty">${esc($('#rkNote').textContent)}</p>`}`,c:[{l:'닫기'}]});
  const all=$('#rkAll');if(all)all.addEventListener('click',async e=>{const b=e.target.closest('[data-del]');if(!b||!DB)return;b.disabled=true;try{await DB.collection('ranks').doc(b.dataset.del).delete();b.closest('li').remove()}catch(x){b.textContent='실패'}})}
-(async()=>{try{const c=window.claude;if(!c||typeof c.use!=='function'){rkState='off';return renderRanks()}
- const [db,u]=await Promise.all([c.use('db'),c.use('user')]);if(!db){rkState='off';return renderRanks()}DB=db;
+(async()=>{try{const c=window.claude;if(!c||typeof c.use!=='function')return fbStart();
+ const [db,u]=await Promise.all([c.use('db'),c.use('user')]);if(!db){rkState='off';return renderRanks()}DB=db;RKMODE='claude';
  if(u){try{UID=await u.id()}catch(e){}try{ISOWN=!!(await u.isOwner())}catch(e){}try{CANW=await u.can('data.write')}catch(e){}}
  const to=setTimeout(()=>{if(rkState==='loading'){rkState='slow';renderRanks()}},10000);
  db.collection('ranks').orderBy('day','desc').limit(300).onSnapshot(s=>{clearTimeout(to);rkState='ok';RANKS=s.docs.map(d=>cleanRank(d.id,d.data())).filter(Boolean);renderRanks()},()=>{clearTimeout(to);rkState='err';renderRanks()})}
  catch(e){rkState='off';renderRanks()}})();
+async function submitFb(b,nick,say){if(S.ranked){say('이번 기록은 이미 올렸어요.');return}try{localStorage.setItem('nx_nick',nick)}catch(e){}
+ const e=END[S.ending],rec={nick,day:Math.min(S.day,MAXDAY),kind:e.k,end:e.t,area:String(M.area).slice(0,24),km:Math.min(999,+(S.walked/1000).toFixed(1)),at:Date.now()};b.disabled=true;say('올리는 중…');
+ try{const tok=await fbToken(),old=await fbGet();if(old&&!better(rec,old)){S.ranked=1;say(`기존 기록(${old.day}일, ${old.kind})이 더 좋아서 그대로 두었어요.`);return}
+  await fbPut(rec,tok);S.ranked=1;await fbLoad();const pos=sortedRanks().findIndex(r=>r.id===UID)+1;say(`${rec.day}일 기록을 올렸어요.${pos?` 현재 ${pos}위.`:''}`)}
+ catch(x){b.disabled=false;say('랭킹 서버에 연결하지 못했어요. 잠시 후 다시 눌러 주세요.')}}
 function savedNick(){try{return localStorage.getItem('nx_nick')||''}catch(e){return''}}
 async function submitRank(b){const m=$('#rkMsg'),say=t=>{m.textContent=t};const nick=($('#nick').value||'').trim().slice(0,12);
- if(!nick){say('닉네임을 적어 주세요.');$('#nick').focus();return}if(!DB||!UID){say('이 화면에서는 랭킹에 올릴 수 없어요. Claude에 로그인한 상태로 이 페이지를 열어 주세요.');return}
+ if(!nick){say('닉네임을 적어 주세요.');$('#nick').focus();return}
+ if(RKMODE==='fb')return submitFb(b,nick,say);
+ if(!DB||!UID){say('이 화면에서는 랭킹에 올릴 수 없어요. Claude에 로그인한 상태로 이 페이지를 열어 주세요.');return}
  if(S.ranked){say('이번 기록은 이미 올렸어요.');return}
  try{localStorage.setItem('nx_nick',nick)}catch(e){}
  const e=END[S.ending],rec={nick,day:Math.min(S.day,MAXDAY),kind:e.k,end:e.t,area:String(M.area).slice(0,24),km:+(S.walked/1000).toFixed(1),at:Date.now()};
