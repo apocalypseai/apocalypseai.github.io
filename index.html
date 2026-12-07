@@ -140,6 +140,7 @@ body.pre .bars,body.pre .res,body.pre .parts,body.pre #legend,body.pre #tbar{vis
 .plist li b{font-weight:600}
 .plist li span{text-align:right;color:var(--amb)}
 .plist li small{grid-column:1/3;color:var(--dim);font-size:13px}
+.plist li .q{font-style:normal;color:#77716a;letter-spacing:.05em}
 .plist li.got{border:1px solid var(--amb);background:rgba(240,163,94,.1)}
 .plist li.got span{color:var(--ink)}
 .plist li.bad{border:1px solid var(--red)}
@@ -497,12 +498,23 @@ function makeRecipes(){const R={},roles=['기술자','의사','전직 군인','�
   if(cand.length){const i=pick(cand);used.add(i);usedT.add(M.places[i].t);R[k]={pi:i,role:roles[ix%roles.length],mat:PMAT[k]}}
   else{const sp=M.places.findIndex(p=>T[p.t].part===k);R[k]={pi:sp,sp:1}}});return R}
 const partAt=i=>Object.keys(PARTS).find(k=>S.recipes[k]&&S.recipes[k].pi===i);
-function tdOf(i){const p=M.places[i],k=partAt(i);let t=TD[p.t];if(k&&S.recipes[k].sp&&!S.parts[k])t=`클로드의 ${PARTS[k]}이(가) 이곳 깊숙이 있다. 꼼꼼히 뒤져야 찾을 수 있다. `+t;return t}
-function partsHTML(){const rows=Object.keys(PARTS).map(k=>{const r=S.recipes[k],got=S.parts[k],pl=M.places[r.pi];
-  const where=r.sp?`${esc(pl.name)} · 경비 기체를 쓰러뜨리고 꼼꼼히 뒤지기`:(S.known[k]?esc(pl.name):`이 동네 ${T[pl.t].n} 중 한 곳`);
-  const need=r.sp?'특수 지점':`${r.role} 동료 · ${matTxt(r.mat)}`;
-  return`<li class="${got===1?'got':got===2?'bad':''}"><b>${PARTS[k]}</b><span>${got===1?'확보':got===2?'오염됨':need}</span>${got?'':`<small>${where}</small>`}</li>`}).join('');
- return`<h3>클로드 부품</h3><p class="hint">클로드 부품은 특정 직업의 동료와 재료가 있어야 얻을 수 있습니다. 그 동료를 데리고 맞는 장소에 가야 한다.</p><ul class="plist">${rows}</ul>`}
+const CL=(k,p)=>{const c=S.clue[k]||{};return p==='type'?!!(c.type||c.place):!!c[p]};
+function setClue(k,...ps){const c=S.clue[k]=S.clue[k]||{};for(const p of ps)c[p]=1}
+function clueCount(){let n=0,t=0;for(const k in PARTS){const r=S.recipes[k];const ps=r.sp?['place']:['role','type','place','mat'];t+=ps.length;n+=ps.filter(p=>S.parts[k]||CL(k,p)).length}return[n,t]}
+function giveClue(){const C=[];for(const k in PARTS){if(S.parts[k])continue;const r=S.recipes[k];
+  if(r.sp){if(!CL(k,'place'))C.push([k,'place'])}else{for(const p of ['role','type','mat'])if(!CL(k,p))C.push([k,p]);if(CL(k,'type')&&!CL(k,'place'))C.push([k,'place'])}}
+ if(!C.length)return'';const [k,p]=pick(C),r=S.recipes[k],pl=M.places[r.pi];setClue(k,p);
+ if(p==='role')return`구겨진 쪽지: "${josa(PARTS[k],'은','는')} ${r.role}만 알아볼 수 있어."`;
+ if(p==='type')return`벽에 휘갈긴 낙서: "${PARTS[k]}… 이 동네 ${T[pl.t].n} 어딘가…"`;
+ if(p==='mat')return`찢어진 설계도: ${josa(PARTS[k],'을','를')} 꺼내려면 ${matTxt(r.mat)} 필요.`;
+ return r.sp?`누군가의 일지: "${josa(PARTS[k],'은','는')} ${pl.name} 깊숙이 있다. 경비 기체가 지킨다."`:`누군가의 일지: "${josa(PARTS[k],'은','는')} ${pl.name}에 숨겼다."`}
+function tdOf(i){const p=M.places[i],k=partAt(i);let t=TD[p.t];if(k&&S.recipes[k].sp&&!S.parts[k]&&CL(k,'place'))t=`클로드의 ${josa(PARTS[k],'이','가')} 이곳 깊숙이 있다. 꼼꼼히 뒤져야 찾을 수 있다. `+t;return t}
+function partsHTML(){const [n,t]=clueCount(),Q='<i class="q">???</i>';const rows=Object.keys(PARTS).map(k=>{const r=S.recipes[k],got=S.parts[k],pl=M.places[r.pi];
+  if(got)return`<li class="${got===1?'got':'bad'}"><b>${PARTS[k]}</b><span>${got===1?'확보':'오염됨'}</span></li>`;
+  const where=CL(k,'place')?esc(pl.name)+(r.sp?' · 경비 기체':''):CL(k,'type')?`이 동네 ${T[pl.t].n} 중 한 곳`:Q;
+  const who=r.sp?'동료 필요 없음 · 꼼꼼히 뒤지기':`동료: ${CL(k,'role')?esc(r.role):Q} · 재료: ${CL(k,'mat')?matTxt(r.mat):Q}`;
+  return`<li><b>${PARTS[k]}</b><span>${who}</span><small>장소: ${where}</small></li>`}).join('');
+ return`<h3>클로드 부품 · 단서 ${n}/${t}</h3><p class="hint">클로드 부품은 특정 직업의 동료와 재료가 있어야 얻을 수 있습니다. 동네 곳곳을 뒤져 단서를 모으세요.</p><ul class="plist">${rows}</ul>`}
 function newSt(){return{kill:{h:0,r:0,d:0,b:0,hv:0,g:0},molo:0,emp:0,hack:0,srch:0,flee:0,hide:0,craft:0,heal:0,recruit:0}}
 function addKill(e){S.st.kill[e.k]=(S.st.kill[e.k]||0)+(e.cnt||1)}
 function jobOf(id){const st=S.st,K=st.kill,mech=(K.r||0)+(K.hv||0)+(K.g||0),kills=Object.values(K).reduce((a,b)=>a+b,0),km=S.walked/1000;
@@ -543,12 +555,12 @@ function checkDeath(){if(!S||S.phase==='end')return true;if(S.inf>=100){endGame(
 
 /* ---------- game start ---------- */
 function newGame(meta){DJsrc=-1;TRAIL.length=0;PH.length=0;document.body.classList.remove('pre');
- S={meta,day:1,min:DAY0,phase:'home',hp:100,san:80,inf:0,food:4,water:3,med:1,scrap:2,bat:1,fuel:0,emp:0,molo:0,ammo:0,rpart:0,arms:[{id:1,w:'knife',d:W.knife.d}],aid:1,eq:1,bar:2,surv:[],allies:0,parts:{},claude:0,revDay:0,lightAsked:0,radio:0,util:{w:1,p:1},wx:'흐림',pos:M.home,at:-1,sel:-1,cleared:{},visits:{},tub:0,door:0,walked:0,log:[],used:[],lastHit:'fight',drn:0,duskDone:0,robbed:0,lost:0,maxSurv:0,E:[],known:{},st:newSt()};S.recipes=makeRecipes();
+ S={meta,day:1,min:DAY0,phase:'home',hp:100,san:80,inf:0,food:4,water:3,med:1,scrap:2,bat:1,fuel:0,emp:0,molo:0,ammo:0,rpart:0,arms:[{id:1,w:'knife',d:W.knife.d}],aid:1,eq:1,bar:2,surv:[],allies:0,parts:{},claude:0,revDay:0,lightAsked:0,radio:0,util:{w:1,p:1},wx:'흐림',pos:M.home,at:-1,sel:-1,cleared:{},visits:{},tub:0,door:0,walked:0,log:[],used:[],lastHit:'fight',drn:0,duskDone:0,robbed:0,lost:0,maxSurv:0,E:[],known:{},clue:{},st:newSt()};S.recipes=makeRecipes();
  E=S.E;const h=M.nodes[M.home];S.px=h[0];S.py=h[1];V.x=h[0];V.y=h[1];V.s=.85;follow=true;spawnDay();
  log(`${M.area}의 집에서 눈을 떴다. 11월의 아침이다.`);
  $('#start').hidden=true;$('#attr').hidden=!M.osm;renderAll();save();
- modal({t:'1일차 아침',b:`<p>몇 해 전, 인공지능 넥서스가 인간에게 전쟁을 걸었다. 사람들의 신경 칩과 도시의 기계들이 하룻밤 사이 넥서스의 명령을 따랐다. 인간 편에 섰던 AI 클로드는 넥서스와 맞서다 부서졌다.</p><p>전쟁은 끝났고 넥서스도 무너졌다. 하지만 ${esc(M.area)}에 남은 중계 노드 하나가 아직 신호를 흘린다. 명령에서 풀려난 사람들(잔향자)과 기계들은 망가진 채 거리를 떠돈다. 제정신인 사람들 중에도 약탈자가 생겼다.</p><p class="say">창고의 클로드 단말기. 코어 칩, 메모리, 안테나, 전원 셀. 네 부품만 찾으면 다시 켤 수 있을지도 모른다.</p><p class="stat">클로드 부품은 특정 직업의 동료와 재료가 있어야 얻을 수 있습니다. 어떤 직업이 필요한지는 집 화면의 "클로드 부품"에서 볼 수 있다.</p><h4>살아남는 법</h4><ul><li>욕조에 물을 받고 현관을 막는다</li><li>생존자를 찾아 동료로 만들고, 둘까지 데리고 나가 함께 싸운다</li><li>무기는 쓸수록 닳는다. 작업대에서 만들고 고친다</li><li>식량과 물은 사람 수만큼 든다. 18일째부터는 겨울이다</li><li>나노 오염은 시간이 갈수록 더 빨리 퍼진다. 물리면 바로 치료해야 한다</li></ul>`,c:[{l:'시작한다'}]})}
-function restore(data){M=data.M;buildAdj();S=data.S;if(!S.recipes)S.recipes=makeRecipes();if(!S.known)S.known={};if(!S.st)S.st=newSt();E=S.E=S.E||[];TR=null;PH.length=0;document.body.classList.remove('pre');
+ modal({t:'1일차 아침',b:`<p>몇 해 전, 인공지능 넥서스가 인간에게 전쟁을 걸었다. 사람들의 신경 칩과 도시의 기계들이 하룻밤 사이 넥서스의 명령을 따랐다. 인간 편에 섰던 AI 클로드는 넥서스와 맞서다 부서졌다.</p><p>전쟁은 끝났고 넥서스도 무너졌다. 하지만 ${esc(M.area)}에 남은 중계 노드 하나가 아직 신호를 흘린다. 명령에서 풀려난 사람들(잔향자)과 기계들은 망가진 채 거리를 떠돈다. 제정신인 사람들 중에도 약탈자가 생겼다.</p><p class="say">창고의 클로드 단말기. 코어 칩, 메모리, 안테나, 전원 셀. 네 부품만 찾으면 다시 켤 수 있을지도 모른다.</p><p class="stat">클로드 부품은 특정 직업의 동료와 재료가 있어야 얻을 수 있습니다. 어떤 동료와 재료가 필요한지, 어디에 있는지는 아무도 모른다. 동네를 뒤져 단서를 모아야 한다.</p><h4>살아남는 법</h4><ul><li>욕조에 물을 받고 현관을 막는다</li><li>생존자를 찾아 동료로 만들고, 둘까지 데리고 나가 함께 싸운다</li><li>무기는 쓸수록 닳는다. 작업대에서 만들고 고친다</li><li>식량과 물은 사람 수만큼 든다. 18일째부터는 겨울이다</li><li>나노 오염은 시간이 갈수록 더 빨리 퍼진다. 물리면 바로 치료해야 한다</li></ul>`,c:[{l:'시작한다'}]})}
+function restore(data){M=data.M;buildAdj();S=data.S;if(!S.recipes)S.recipes=makeRecipes();if(!S.known)S.known={};if(!S.clue){S.clue={};for(const k in S.known)setClue(k,'role','type','place','mat')}if(!S.st)S.st=newSt();E=S.E=S.E||[];TR=null;PH.length=0;document.body.classList.remove('pre');
  if(S.phase==='travel'){const pi=M.places.findIndex(p=>p.n===S.pos);if(S.pos===M.home||pi<0){S.pos=M.home;S.phase='home';S.at=-1}else{S.phase='site';S.at=pi}}
  const p=M.nodes[S.pos];S.px=p[0];S.py=p[1];V.x=S.px;V.y=S.py;V.s=.85;$('#start').hidden=true;$('#attr').hidden=!M.osm;renderAll()}
 function msg(t){$('#stMsg').textContent=t}
@@ -573,8 +585,8 @@ $('#menuBtn').onclick=()=>{if(S&&S.phase==='travel')return;save();showStart()};
 /* ---------- panels ---------- */
 function glyph(p){return`<span class="g" style="--c:${pcol(p)}">${T[p.t].g}</span>`}
 function pcol(p){const t=T[p.t];return t.sp?(p.t==='nexus'?'#ff4d3d':'#f0a35e'):t.d>=3?'#e2876a':t.d===2?'#cdbf9c':'#a3b8ac'}
-function status(i){const p=M.places[i],t=T[p.t],v=S.visits[i]||0,k=partAt(i);let s=v?` · 방문 ${v}`:'';if(k&&S.known[k]&&!S.parts[k])s+=` · ${PARTS[k]}`;if(t.sp&&!S.cleared[i])s+=' · 경비 중';return s}
-function needSp(p,i){const t=T[p.t];if(t.part){const r=S.recipes[t.part];return r.sp&&r.pi===i&&!S.parts[t.part]}if(p.t==='tower')return!S.radio;if(p.t==='nexus')return 1;return 0}
+function status(i){const p=M.places[i],t=T[p.t],v=S.visits[i]||0,k=partAt(i);let s=v?` · 방문 ${v}`:'';if(k&&CL(k,'place')&&!S.parts[k])s+=` · ${PARTS[k]}`;if(t.sp&&!S.cleared[i])s+=' · 경비 중';return s}
+function needSp(p,i){const t=T[p.t];if(t.part){const r=S.recipes[t.part];return r.sp&&r.pi===i&&!S.parts[t.part]&&CL(t.part,'place')}if(p.t==='tower')return!S.radio;if(p.t==='nexus')return 1;return 0}
 function cardHTML(i){const p=M.places[i],t=T[p.t],{D}=paths(),d=D[p.n],mins=Math.round(d/speed()),arr=S.min+mins,sel=S.sel===i;
  const w=arr>=MID?'<em class="w r">자정 넘김</em>':arr>=NIGHT?'<em class="w r">밤 도착</em>':arr>=DUSK?'<em class="w">해 진 뒤</em>':'';
  return`<div class="card${sel?' on':''}"><button type="button" class="cb" data-a="sel" data-k="${i}">${glyph(p)}<span class="cn"><b>${esc(p.name)}</b><small>${t.n} · 위험 ${dots(t.d)}${status(i)}</small></span><span class="cd"><b>${fmtD(d)}</b><small>${mins}분</small>${w}</span></button>${sel?`<div class="cx"><p>${tdOf(i)}</p><div class="row"><button type="button" class="btn pri" data-a="go" data-k="${i}">출발${party().length?` · ${party().length+1}명`:''}</button><button type="button" class="btn" data-a="cancel">닫기</button></div></div>`:''}</div>`}
@@ -611,8 +623,8 @@ const RECIPES=[
 ];
 function sitePanel(){const i=S.at,p=M.places[i],t=T[p.t],{D}=paths(),hd=D[M.home],pt=party();
  let h=`<div class="ph">${glyph(p)}<div><h2>${esc(p.name)}</h2><p class="sub">${t.n} · 위험 ${dots(t.d)} · 방문 ${S.visits[i]||0}회${pt.length?` · 동행 ${pt.map(c=>c.n).join(', ')}`:''}</p></div></div><p class="desc">${tdOf(i)}</p>`;
- {const k=partAt(i);if(k&&!S.parts[k]&&!S.recipes[k].sp){const r=S.recipes[k],c=pt.find(c=>c.r===r.role);if(c){S.known[k]=1;h+=`<p class="say">${esc(c.n)}: "여기야. ${PARTS[k]}이 이 안에 있어."</p>`}else if(S.visits[i])h+=`<p class="alert">희미한 신호가 잡힌다. ${r.role} 동료라면 무언가 찾을 수 있을 것 같다.</p>`}
-  else{const w=Object.keys(PARTS).find(q=>!S.parts[q]&&!S.recipes[q].sp&&M.places[S.recipes[q].pi].t===p.t&&S.recipes[q].pi!==i&&pt.some(c=>c.r===S.recipes[q].role));if(w){const c=pt.find(c=>c.r===S.recipes[w].role);h+=`<p class="hint">${esc(c.n)}: "여긴 아니야. 다른 ${T[p.t].n}일 거야."</p>`}}}
+ {const k=partAt(i);if(k&&!S.parts[k]&&!S.recipes[k].sp){const r=S.recipes[k],c=pt.find(c=>c.r===r.role);if(c){setClue(k,'role','type','place','mat');h+=`<p class="say">${esc(c.n)}: "여기야. ${josa(PARTS[k],'이','가')} 이 안에 있어."</p>`}else if(S.visits[i]){setClue(k,'place');h+=`<p class="alert">희미한 신호가 잡힌다. ${josa(PARTS[k],'이','가')} 여기 있는 것 같다. ${CL(k,'role')?esc(r.role)+' 동료가 있으면':'알아볼 수 있는 동료가 있으면'} 꺼낼 수 있을 것 같다.</p>`}}
+  else{const w=Object.keys(PARTS).find(q=>!S.parts[q]&&!S.recipes[q].sp&&M.places[S.recipes[q].pi].t===p.t&&S.recipes[q].pi!==i&&pt.some(c=>c.r===S.recipes[q].role));if(w){const c=pt.find(c=>c.r===S.recipes[w].role);setClue(w,'role','type');h+=`<p class="hint">${esc(c.n)}: "${PARTS[w]}의 흔적이야. 그런데 여긴 아니야. 다른 ${T[p.t].n}일 거야."</p>`}}}
  if(t.sp&&!S.cleared[i])h+=`<p class="alert">경비 기체가 입구를 막고 있다.</p><div class="acts">${actBtn('guard','','경비 기체와 맞선다',pt.length?`${pt.length+1}명이 함께`:'쓰러뜨려야 들어갈 수 있다',1,'red')}</div>`;
  else{h+=`<div class="acts">${actBtn('search','0','빠르게 뒤지기','30분',1)}${actBtn('search','1','꼼꼼히 뒤지기','90분 · 더 많이, 더 시끄럽게',1)}`;
   {const k=partAt(i);if(k&&!S.parts[k]&&!S.recipes[k].sp){const r=S.recipes[k],c=pt.find(c=>c.r===r.role);if(c)h+=actBtn('part',k,`클로드 ${PARTS[k]} 회수`,hasMat(r.mat)?`${esc(c.n)}(${r.role}) · ${matTxt(r.mat)} · 1시간`:`재료 부족 · ${matTxt(r.mat)}`,hasMat(r.mat),'amb')}}
@@ -660,7 +672,7 @@ const Act={
  car(){if(!(has('기술자')&&S.fuel>=8&&S.scrap>=6&&S.bat>=3))return;addTime(180);snd('craft');const tech=S.surv.find(c=>c.r==='기술자');
   if(chance(.45)){S.scrap-=2;log('승합차 수리에 실패했다.');return modal({t:'시동이 걸리지 않는다',b:`<p>${esc(tech.n)}: "점화 코일이 나갔어. 고철이 좀 더 있으면 다시 해볼게."</p><p class="stat">고철 2를 썼다. 재료가 있으면 다시 시도할 수 있다.</p>`,c:[{l:'다음에',f:after}]})}
   S.fuel-=8;S.scrap-=4;S.bat-=3;modal({t:'엔진이 살아났다',b:`<p>${esc(tech.n)}: "됐다! 다들 타!"</p><p>떠나면 이 동네와 클로드 단말기는 두고 가야 한다.</p>`,c:[{l:'남쪽으로 떠난다',s:'엔딩',cls:'amb',f:()=>endGame('exodus')},{l:'아직은 남는다',f:after}]})},
- part(k){const r=S.recipes[k],c=party().find(c=>c.r===r.role);if(!r||S.parts[k]||!c||!hasMat(r.mat))return;addTime(60);for(const [m,v] of Object.entries(r.mat))S[m]-=v;S.parts[k]=1;S.known[k]=1;snd('radio');log(`${c.n}이(가) 클로드의 ${PARTS[k]}을(를) 찾아냈다.`);renderAll();save();
+ part(k){const r=S.recipes[k],c=party().find(c=>c.r===r.role);if(!r||S.parts[k]||!c||!hasMat(r.mat))return;addTime(60);for(const [m,v] of Object.entries(r.mat))S[m]-=v;S.parts[k]=1;setClue(k,'role','type','place','mat');snd('radio');log(`${c.n}이(가) 클로드의 ${josa(PARTS[k],'을','를')} 찾아냈다.`);renderAll();save();
   modal({t:`${PARTS[k]} 확보`,b:`<p>${esc(c.n)}(${esc(r.role)})이(가) ${FLAV[r.role]||'찾아냈다'}.</p><p class="say">"${PARTS[k]}, 클로드 단말기에 맞는 부품이야."</p><p class="stat">${matTxt(r.mat)}을(를) 썼다. 남은 부품 ${Object.keys(PARTS).filter(q=>!S.parts[q]).length}개</p>`,c:[{l:'좋아',f:after}]})},
  shutdown(){finale()},
  bomb(){bombFinale()},
@@ -746,7 +758,8 @@ function search(th){S.st.srch++;const i=S.at,p=M.places[i],t=T[p.t],v=S.visits[i
  const L=addRes(got);
  if(t.arms&&chance((th?.4:.15)*Math.min(1,m)))L.push(giveArm(pick(t.arms)));
  if(t.part&&!S.parts[t.part]&&S.recipes[t.part].sp&&S.recipes[t.part].pi===i&&th&&chance(.75)){S.parts[t.part]=1;L.push(`클로드의 ${PARTS[t.part]}을(를) 찾았다!`);log(`${PARTS[t.part]} 확보.`);snd('radio')}
- if(p.t==='nexus'){const miss=Object.keys(PARTS).filter(k=>!S.parts[k]);const take=th?miss:miss.length&&chance(.5)?[pick(miss)]:[];for(const k of take){S.parts[k]=2;L.push(`${PARTS[k]}을(를) 뜯어냈다. 붉은 신호가 깜빡인다. (오염)`)}}
+ if(p.t==='nexus'){const miss=Object.keys(PARTS).filter(k=>!S.parts[k]);const take=th?miss:miss.length&&chance(.5)?[pick(miss)]:[];for(const k of take){S.parts[k]=2;L.push(`${josa(PARTS[k],'을','를')} 뜯어냈다. 붉은 신호가 깜빡인다. (오염)`)}}
+ if(chance((th?.38:.16)*(v>=2?.5:1))){const c=giveClue();if(c){L.push('단서 발견 · '+c);log('단서: '+c)}}
  if(!L.length)L.push('쓸 만한 건 없었다.');if(v>=2)L.push('이미 많이 털린 곳이다.');
  log(`${p.name}을(를) ${th?'꼼꼼히':'빠르게'} 뒤졌다.`);
  const q=[];if(freeSurv()&&chance((t.surv||.05)*(th?1.5:1)))q.push(survEvent);
@@ -799,7 +812,7 @@ function morning(){const ev=[];
   else if(r<.36){S.food+=2;ev.push('문 앞에 누군가 두고 간 상자가 있다. 식량 +2')}
   else if(r<.54){S.drn=1;ev.push('드론 편대가 낮게 지나갔다. 오늘은 거리에 기체가 많다.')}
   else if(r<.66&&S.day>=5){const t=Math.min(S.food,2);S.food-=t;S.bar=Math.max(0,S.bar-1);ev.push(`밤사이 약탈자가 뒷문을 건드렸다. 식량 -${t}, 바리케이드 -1`)}
-  else if(r<.86){const miss=Object.keys(PARTS).filter(k=>!S.parts[k]);if(miss.length){const k=pick(miss),r=S.recipes[k],pl=M.places[r.pi];S.known[k]=1;ev.push(r.sp?`무전 잡음 속에서 단서를 들었다. ${PARTS[k]}은(는) ${pl.name}에 있다.`:`무전 잡음 속에서 단서를 들었다. ${PARTS[k]}은(는) ${pl.name}에 있다. ${r.role} 동료와 ${matTxt(r.mat)}이(가) 필요하다.`)}else{S.san+=3;ev.push('오랜만에 푹 잤다. 정신력 +3')}}
+  else if(r<.86){const miss=Object.keys(PARTS).filter(k=>!S.parts[k]);if(miss.length){const c=giveClue();ev.push(c?'무전 잡음 속 단서 · '+c:'무전에서 잡음만 들린다.')}else{S.san+=3;ev.push('오랜만에 푹 잤다. 정신력 +3')}}
   else{S.san+=3;ev.push('창밖으로 새 소리가 들린다. 정신력 +3')}}
  if(S.radio&&S.day<S.radio)ev.push(`구조 헬기까지 ${S.radio-S.day}일.`);
  if(S.day<=MAXDAY&&S.day>=MAXDAY-3)ev.push(`${MAXDAY}일째 밤까지 ${MAXDAY-S.day+1}밤 남았다.`);
