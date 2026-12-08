@@ -391,7 +391,7 @@ async function loadOSM(lat,lon,area,msg,keep){
  const st={n:'요청 중',f:'요청 중'},show=()=>msg(`지도 받는 중 · 가까운 동네 ${st.n} · 반경 5km ${st.f}`);
  const fN=fetchOSM(qN,t=>{st.n=/KB/.test(t)?t.match(/\d+ KB/)[0]:t.match(/\d+초/)?t.match(/\d+초/)[0]:t;show()},SRV,45000).then(t=>(st.n='완료',show(),t));
  const fF=fetchOSM(qF,t=>{st.f=/KB/.test(t)?t.match(/\d+ KB/)[0]:t.match(/\d+초/)?t.match(/\d+초/)[0]:t;show()},SRV,45000).then(t=>(st.f='완료',show(),t),()=>(st.f='실패',show(),''));
- const tn=await fN,tf=await fF;let R=BR,txt;
+ const tn=await fN,tf=await Promise.race([fF,new Promise(r=>setTimeout(()=>r(''),25000))]);if(!tf){st.f='건너뜀';show()}let R=BR,txt;
  if(tf){const jn=JSON.parse(tn),jf=JSON.parse(tf);jn.elements=(jn.elements||[]).concat(jf.elements||[]);txt=jn}else{R=NR;txt=JSON.parse(tn)}
  msg('지도를 그리는 중…');await new Promise(r=>setTimeout(r,30));
  const j=txt,kx=111320*Math.cos(lat*Math.PI/180),ky=110540,P=(la,lo)=>[Math.round((lo-lon)*kx),Math.round(-(la-lat)*ky)];
