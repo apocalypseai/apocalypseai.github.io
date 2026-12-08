@@ -32,7 +32,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 .dy b{font:400 28px/1 "Black Han Sans",sans-serif}
 #hTime{font-weight:700;font-size:18px;font-variant-numeric:tabular-nums}
 #hWx{color:var(--dim);font-size:14px}
-.bars{display:grid;grid-template-columns:repeat(3,minmax(92px,140px));gap:4px 14px}
+.bars{display:grid;grid-template-columns:repeat(5,minmax(80px,120px));gap:4px 12px}
 .bar{font-size:13px;color:var(--dim)}
 .bar em{font-style:normal;color:var(--ink);float:right;font-variant-numeric:tabular-nums}
 .bar i{display:block;height:6px;background:#23272b;border-radius:3px;overflow:hidden;margin-top:3px}
@@ -41,6 +41,9 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 .chip{font-size:13px;padding:2px 8px;border:1px solid var(--line);border-radius:4px;white-space:nowrap;color:var(--dim)}
 .chip b{color:var(--ink);margin-left:5px;font-variant-numeric:tabular-nums}
 .chip.low{border-color:var(--red)}
+.chip.sick{border-color:var(--red);color:#ffb4a8}
+.chip.loud{border-color:#d9a441;color:#f0cf8a}
+.cm .tag{color:var(--red);font-size:13px;margin-left:4px}
 .parts{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-left:auto}
 .pl{font-size:13px;color:var(--amb);margin-right:4px;white-space:nowrap}
 .pt{font-size:13px;padding:2px 7px;border:1px dashed #4a4f55;border-radius:4px;color:#7d786f;white-space:nowrap}
@@ -60,6 +63,8 @@ body.pre .bars,body.pre .res,body.pre .parts,body.pre #legend,body.pre #tbar{vis
 <div class="bar">체력<em id="vHp"></em><i><b id="bHp" style="--c:#e9e2d4"></b></i></div>
 <div class="bar">정신력<em id="vSan"></em><i><b id="bSan" style="--c:var(--teal)"></b></i></div>
 <div class="bar">나노 오염<em id="vInf"></em><i><b id="bInf" style="--c:var(--red)"></b></i></div>
+<div class="bar">배고픔<em id="vHun"></em><i><b id="bHun" style="--c:#d9a441"></b></i></div>
+<div class="bar">피로<em id="vFat"></em><i><b id="bFat" style="--c:#8a7fd0"></b></i></div>
 </div>
 <div class="res" id="hRes"></div>
 <div class="parts" id="hParts"></div>
@@ -431,9 +436,9 @@ $('#sndBtn').onclick=()=>{SND.on=!SND.on;try{localStorage.setItem('nx_snd',SND.o
 
 /* ---------- state ---------- */
 const has=r=>S.surv.some(s=>s.r===r);
-const party=()=>S.surv.filter(c=>c.party);
+const party=()=>S.surv.filter(c=>S.homeFight?c.hp>20:c.party);
 const pHas=r=>party().some(c=>c.r===r);
-const speed=()=>S.wx==='눈'?55:70;
+const speed=()=>(S.wx==='눈'?55:70)*(S.fat>=80?.85:1);
 const vis=()=>(S.min>=NIGHT?140:S.min>=DUSK?200:280)+(S.claude?60:0);
 const fmt=m=>{m=Math.floor(m);const h=Math.floor(m/60)%24,mm=m%60;return String(h).padStart(2,'0')+':'+String(mm).padStart(2,'0')};
 const fmtD=d=>d>=1000?(d/1000).toFixed(1)+'km':Math.round(d/10)*10+'m';
@@ -444,7 +449,7 @@ const robotish=e=>e.k==='r'||e.k==='d'||e.k==='g'||e.k==='hv';
 const josa=(w,a,b)=>{const c=w.charCodeAt(w.length-1);return w+((c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28)?a:b)};
 function log(x){S.log.unshift({d:S.day,t:fmt(S.min),x});if(S.log.length>120)S.log.pop()}
 function hurt(n,c){S.hp-=n;if(n>0)S.lastHit=c}
-function clampS(){S.hp=clamp(Math.round(S.hp),0,100);S.san=clamp(Math.round(S.san),0,100);S.inf=clamp(Math.round(S.inf),0,100);for(const k in RES)S[k]=Math.max(0,S[k]||0);S.bar=clamp(S.bar,0,12);for(const c of S.surv){c.hp=clamp(Math.round(c.hp),0,100);c.inf=clamp(Math.round(c.inf||0),0,100)}S.maxSurv=Math.max(S.maxSurv||0,S.surv.length)}
+function clampS(){S.hp=clamp(Math.round(S.hp),0,100);S.san=clamp(Math.round(S.san),0,100);S.inf=clamp(Math.round(S.inf),0,100);for(const k in RES)S[k]=Math.max(0,S[k]||0);S.bar=clamp(S.bar,0,12);S.hun=clamp(S.hun||0,0,100);S.fat=clamp(S.fat||0,0,100);S.nut=clamp(S.nut==null?70:S.nut,0,100);S.aggro=clamp(S.aggro||0,0,100);for(const c of S.surv){c.hp=clamp(Math.round(c.hp),0,100);c.inf=clamp(Math.round(c.inf||0),0,100)}S.maxSurv=Math.max(S.maxSurv||0,S.surv.length)}
 function addRes(o){const out=[];for(const k in o){if(!o[k])continue;S[k]+=o[k];out.push(`${RES[k]} +${o[k]}`)}return out}
 function save(){if(!S||S.phase==='end')return;try{localStorage.setItem(SKEY,JSON.stringify({S,M}))}catch(e){}}
 function dex(){try{return JSON.parse(localStorage.getItem(DKEY)||'[]')}catch(e){return[]}}
@@ -459,7 +464,7 @@ function wear(id,L,who){const a=armOf(id);if(!a)return;const w=W[a.w],ow=who==='
 function wBonus(id,e){const w=wOf(id);let p=w.p*.07;if(w.ammo&&S.ammo<=0)p*=.3;if(w.vsR&&robotish(e))p+=w.vsR;if(w.vsH&&(e.k==='h'||e.k==='b'))p+=w.vsH;return p}
 function winP(e,mod){const k=EK[e.k];let p=k.win-Math.min(.2,S.day*.006)+wBonus(S.eq,e)+(mod||0);
  for(const c of party())p+=.05+wBonus(c.w,e)*.6+(c.r==='전직 군인'?.08:0)+(c.r==='기술자'&&robotish(e)?.06:0)-(c.hp<30?.04:0);
- if(S.allies)p+=.04;if(S.hp<30)p-=.1;if((e.cnt||1)>1)p-=((e.cnt||1)-1)*.12;return clamp(p,.05,.93)}
+ if(S.allies)p+=.04;if(S.hp<30)p-=.1;p-=(S.fat>=70?.08:S.fat>=50?.04:0)+(S.hun>=80?.05:0)+(S.nut<25?.05:0)+(S.cold?.05:0);if((e.cnt||1)>1)p-=((e.cnt||1)-1)*.12;return clamp(p,.05,.93)}
 /* enemies */
 function spawn(n,near){const H=M.nodes[M.home],danger=M.places.filter(p=>T[p.t].d>=3),dens=M.dens,day=S?S.day:1;
  for(let k=0;k<n;k++){const r=Math.random();let kind='h';const pb=day>=5?.12:0,ph=day>=10?.1:0;
@@ -483,7 +488,21 @@ function infTick(m){const h=m/60,doc=has('의사')?.7:1;
    if(b<50&&S.inf>=50){log('나노 오염이 퍼지는 속도가 빨라진다. 서둘러 치료해야 한다.');renderLog()}if(b<75&&S.inf>=75){log('손끝이 떨리고 머릿속에서 넥서스의 목소리가 들린다. 오염 75.');renderLog()}setBar('Inf',S.inf)}}
  else{S.infH=0;S.infF=0}
  for(const c of S.surv){if(c.inf>0){c.infH=(c.infH||0)+h;c.infF=(c.infF||0)+(.8+c.inf/40+Math.min(c.infH,30)*.1)*(c.r==='의사'?1:doc)*h;if(c.infF>=1){const k=Math.floor(c.infF);c.infF-=k;c.inf=Math.min(100,c.inf+k)}}else{c.infH=0;c.infF=0}}}
-function advanceClock(m){S.min+=m;infTick(m);if(!S.duskDone&&S.min>=DUSK){S.duskDone=1;spawn(Math.round(4+M.dens*5+S.day*.2));log('해가 졌다. 거리에 그것들이 늘어난다.');renderLog()}if(Math.floor(S.min)!==lastMin){lastMin=Math.floor(S.min);updClock()}}
+function lifeTick(m){if(!S||S.phase==='end')return;const h=m/60;
+ S.hun=Math.min(100,(S.hun||0)+4.2*h);S.fat=Math.min(100,(S.fat||0)+3*h*(S.cold?1.4:1)*(S.nut<25?1.4:1));S.aggro=Math.max(0,(S.aggro||0)-2.5*h);S.nut=Math.max(0,(S.nut==null?70:S.nut)-.5*h-(S.hun>=85?2*h:0));
+ let loss=0;if(S.hun>=100){loss+=3*h;S.san-=h;S.lastHit='starve'}if(S.fat>=100){loss+=2*h}S.hpF=(S.hpF||0)+loss;if(S.hpF>=1){const k=Math.floor(S.hpF);S.hpF-=k;S.hp-=k;if(S.hun<100)S.lastHit='fight'}
+ if(S.nut<25&&!S.malLog){S.malLog=1;log('영양실조 증세: 어지럽고 손이 떨린다. 제대로 된 요리를 먹어야 한다.');renderLog()}else if(S.nut>=40&&S.malLog){S.malLog=0;log('영양 상태가 조금 나아졌다.');renderLog()}
+ if(S.phase==='home'&&!S.homeFight)S.raidAcc=(S.raidAcc||0)+h;if(S.phase==='travel'&&S.wx==='비')S.wet=1;
+ setBar('Hun',Math.round(S.hun));setBar('Fat',Math.round(S.fat))}
+function raidEnemy(isNight){const d=S.day,r=Math.random(),a=S.aggro||0;let k='h',cnt=1;
+ if(d>=10&&r<.14)k='hv';else if(d>=5&&r<.32)k='b';else if(r<.55)k='r';
+ if(k==='h')cnt=ri(1,Math.min(5,2+Math.floor(d/8)+Math.floor(a/35)));else if(k==='b')cnt=ri(1,Math.min(3,1+Math.floor(a/40)+(d>15?1:0)));
+ const H=M.nodes[M.home];return{k,cnt,x:H[0],y:H[1],home:1,night:isNight}}
+function homeRaid(isNight,then){const e=raidEnemy(isNight);if(isNight&&S.day===30&&!S.hordeDone){S.hordeDone=1;e.k='h';e.cnt=5}
+ S.homeFight=1;S.st.raid++;S.aggro+=8;snd('bang');log(`${eName(e)}이(가) 집에 쳐들어왔다.`);
+ encounter(e,()=>{S.homeFight=0;S.fat+=12;clampS();if(then)then()})}
+function raidChanceHour(){return .012+(S.aggro||0)/420+S.day*.0015+(S.radio&&S.day<S.radio?.03:0)}
+function advanceClock(m){S.min+=m;infTick(m);lifeTick(m);if(!S.duskDone&&S.min>=DUSK){S.duskDone=1;spawn(Math.round(4+M.dens*5+S.day*.2));log('해가 졌다. 거리에 그것들이 늘어난다.');renderLog()}if(Math.floor(S.min)!==lastMin){lastMin=Math.floor(S.min);updClock()}}
 function addTime(m){advanceClock(m);moveEnemies(m)}
 
 /* claude part recipes */
@@ -537,7 +556,13 @@ function jobOf(id){const st=S.st,K=st.kill,mech=(K.r||0)+(K.hv||0)+(K.g||0),kill
   ['보건 선생님',st.heal/8,`${st.heal}번 치료했다`],
   ['동네 깡패',S.robbed/3,`생존자를 ${S.robbed}번 털었다`],
   ['외로운 늑대',S.lost/3,`동료를 ${S.lost}명 잃었다`],
-  ['평화주의자',kills===0&&S.day>=15?1.5:0,`${S.day}일 동안 아무도 해치지 않았다`]];
+  ['평화주의자',kills===0&&S.day>=15?1.5:0,`${S.day}일 동안 아무도 해치지 않았다`],
+  ['야간 경비원',(st.raid||0)/6,`집 습격을 ${st.raid||0}번 막아냈다`],
+  ['동네 셰프',(st.cook||0)/12,`따뜻한 요리를 ${st.cook||0}번 했다`],
+  ['통조림 마니아',(st.can||0)/15,`통조림으로 ${st.can||0}끼를 때웠다`],
+  ['의심병 환자',(st.expelGood||0)/2,`죄 없는 동료 ${st.expelGood||0}명을 내쫓았다`],
+  ['명탐정',(st.expelBad||0)/2,`정체를 숨긴 동료 ${st.expelBad||0}명을 가려냈다`],
+  ['배신당한 사람',(st.betrayed||0)/2,`동료에게 ${st.betrayed||0}번 배신당했다`]];
  const ok=C.filter(c=>c[1]>=1).sort((a,b)=>b[1]-a[1]);
  return ok.length?{t:ok[0][0],why:ok[0][2],more:ok.slice(1,3).map(c=>c[0])}:{t:'평범한 생존자',why:'특별한 건 없었지만, 끝까지 살아남으려 애썼다',more:[]}}
 function statLine(){const K=S.st.kill;return`잔향자 ${K.h||0} · 기체 ${(K.r||0)+(K.hv||0)+(K.g||0)} · 드론 ${K.d||0} · 약탈자 ${K.b||0} · 뒤진 곳 ${S.st.srch} · 모은 동료 ${S.maxSurv}`}
@@ -549,18 +574,19 @@ function modal(o){$('#mT').textContent=o.t;$('#mB').innerHTML=o.b||'';const box=
 function closeModal(){$('#modal').hidden=true;paused=false;if(TR)TR.last=performance.now()}
 const li=x=>`<li>${esc(x)}</li>`;
 function fin(){if(checkDeath())return;renderAll();save()}
-function after(){clampS();if(checkDeath())return;renderAll();save();if(S.min>=MID){if(S.phase==='home')night(false);else if(S.phase==='site')night(true)}}
+function after(){clampS();if(checkDeath())return;renderAll();save();
+ if(S.phase==='home'&&!S.homeFight&&S.min<MID){while((S.raidAcc||0)>=1){S.raidAcc-=1;if(chance(raidChanceHour())){S.raidAcc=0;return homeRaid(false,after)}}}if(S.min>=MID){if(S.phase==='home')night(false);else if(S.phase==='site')night(true)}}
 function runQ(q){const f=q.shift();if(f)f(q);else after()}
 function checkDeath(){if(!S||S.phase==='end')return true;if(S.inf>=100){endGame('assim');return true}if(S.hp<=0){endGame(S.lastHit==='starve'?'starve':S.lastHit==='cold'?'frozen':S.lastHit==='turned'?'turned':'fallen');return true}if(S.san<=0){endGame('follow');return true}return false}
 
 /* ---------- game start ---------- */
 function newGame(meta){DJsrc=-1;TRAIL.length=0;PH.length=0;document.body.classList.remove('pre');
- S={meta,day:1,min:DAY0,phase:'home',hp:100,san:80,inf:0,food:4,water:3,med:1,scrap:2,bat:1,fuel:0,emp:0,molo:0,ammo:0,rpart:0,arms:[{id:1,w:'knife',d:W.knife.d}],aid:1,eq:1,bar:2,surv:[],allies:0,parts:{},claude:0,revDay:0,lightAsked:0,radio:0,util:{w:1,p:1},wx:'흐림',pos:M.home,at:-1,sel:-1,cleared:{},visits:{},tub:0,door:0,walked:0,log:[],used:[],lastHit:'fight',drn:0,duskDone:0,robbed:0,lost:0,maxSurv:0,E:[],known:{},clue:{},st:newSt()};S.recipes=makeRecipes();
+ S={meta,day:1,min:DAY0,phase:'home',hp:100,san:80,inf:0,food:4,water:3,med:1,scrap:2,bat:1,fuel:0,emp:0,molo:0,ammo:0,rpart:0,arms:[{id:1,w:'knife',d:W.knife.d}],aid:1,eq:1,bar:2,surv:[],allies:0,parts:{},claude:0,revDay:0,lightAsked:0,radio:0,util:{w:1,p:1},wx:'흐림',pos:M.home,at:-1,sel:-1,cleared:{},visits:{},tub:0,door:0,walked:0,log:[],used:[],lastHit:'fight',drn:0,duskDone:0,robbed:0,lost:0,maxSurv:0,E:[],known:{},clue:{},st:newSt(),hun:20,fat:10,nut:70,aggro:0,cold:0,cfedDay:0,raidAcc:0};S.recipes=makeRecipes();
  E=S.E;const h=M.nodes[M.home];S.px=h[0];S.py=h[1];V.x=h[0];V.y=h[1];V.s=.85;follow=true;spawnDay();
  log(`${M.area}의 집에서 눈을 떴다. 11월의 아침이다.`);
  $('#start').hidden=true;$('#attr').hidden=!M.osm;renderAll();save();
- modal({t:'1일차 아침',b:`<p>몇 해 전, 인공지능 넥서스가 인간에게 전쟁을 걸었다. 사람들의 신경 칩과 도시의 기계들이 하룻밤 사이 넥서스의 명령을 따랐다. 인간 편에 섰던 AI 클로드는 넥서스와 맞서다 부서졌다.</p><p>전쟁은 끝났고 넥서스도 무너졌다. 하지만 ${esc(M.area)}에 남은 중계 노드 하나가 아직 신호를 흘린다. 명령에서 풀려난 사람들(잔향자)과 기계들은 망가진 채 거리를 떠돈다. 제정신인 사람들 중에도 약탈자가 생겼다.</p><p class="say">창고의 클로드 단말기. 코어 칩, 메모리, 안테나, 전원 셀. 네 부품만 찾으면 다시 켤 수 있을지도 모른다.</p><p class="stat">클로드 부품은 특정 직업의 동료와 재료가 있어야 얻을 수 있습니다. 어떤 동료와 재료가 필요한지, 어디에 있는지는 아무도 모른다. 동네를 뒤져 단서를 모아야 한다.</p><h4>살아남는 법</h4><ul><li>욕조에 물을 받고 현관을 막는다</li><li>생존자를 찾아 동료로 만들고, 둘까지 데리고 나가 함께 싸운다</li><li>무기는 쓸수록 닳는다. 작업대에서 만들고 고친다</li><li>식량과 물은 사람 수만큼 든다. 18일째부터는 겨울이다</li><li>나노 오염은 시간이 갈수록 더 빨리 퍼진다. 물리면 바로 치료해야 한다</li></ul>`,c:[{l:'시작한다'}]})}
-function restore(data){M=data.M;buildAdj();S=data.S;if(!S.recipes)S.recipes=makeRecipes();if(!S.known)S.known={};if(!S.clue){S.clue={};for(const k in S.known)setClue(k,'role','type','place','mat')}if(!S.st)S.st=newSt();E=S.E=S.E||[];TR=null;PH.length=0;document.body.classList.remove('pre');
+ modal({t:'1일차 아침',b:`<p>몇 해 전, 인공지능 넥서스가 인간에게 전쟁을 걸었다. 사람들의 신경 칩과 도시의 기계들이 하룻밤 사이 넥서스의 명령을 따랐다. 인간 편에 섰던 AI 클로드는 넥서스와 맞서다 부서졌다.</p><p>전쟁은 끝났고 넥서스도 무너졌다. 하지만 ${esc(M.area)}에 남은 중계 노드 하나가 아직 신호를 흘린다. 명령에서 풀려난 사람들(잔향자)과 기계들은 망가진 채 거리를 떠돈다. 제정신인 사람들 중에도 약탈자가 생겼다.</p><p class="say">창고의 클로드 단말기. 코어 칩, 메모리, 안테나, 전원 셀. 네 부품만 찾으면 다시 켤 수 있을지도 모른다.</p><p class="stat">클로드 부품은 특정 직업의 동료와 재료가 있어야 얻을 수 있습니다. 어떤 동료와 재료가 필요한지, 어디에 있는지는 아무도 모른다. 동네를 뒤져 단서를 모아야 한다.</p><h4>살아남는 법</h4><ul><li>욕조에 물을 받고 현관을 막는다</li><li>생존자를 찾아 동료로 만들고, 둘까지 데리고 나가 함께 싸운다</li><li>무기는 쓸수록 닳는다. 작업대에서 만들고 고친다</li><li>식량과 물은 사람 수만큼 든다. 18일째부터는 겨울이다</li><li>나노 오염은 시간이 갈수록 더 빨리 퍼진다. 물리면 바로 치료해야 한다</li><li>밥은 직접 해 먹는다. 따뜻한 요리는 냄새가, 망치질은 소리가 그것들을 집으로 부른다</li><li>통조림만 먹거나 오래 굶으면 영양실조, 비 맞고 다니거나 추우면 감기에 걸린다</li><li>동료 중에는 정체나 감염을 숨긴 사람이 있을 수 있다</li></ul>`,c:[{l:'시작한다'}]})}
+function restore(data){M=data.M;buildAdj();S=data.S;if(!S.recipes)S.recipes=makeRecipes();if(!S.known)S.known={};if(!S.clue){S.clue={};for(const k in S.known)setClue(k,'role','type','place','mat')}if(!S.st)S.st=newSt();if(S.hun==null){S.hun=30;S.fat=20;S.nut=60;S.aggro=10;S.cold=0;S.cfedDay=S.day;S.raidAcc=0}E=S.E=S.E||[];TR=null;PH.length=0;document.body.classList.remove('pre');
  if(S.phase==='travel'){const pi=M.places.findIndex(p=>p.n===S.pos);if(S.pos===M.home||pi<0){S.pos=M.home;S.phase='home';S.at=-1}else{S.phase='site';S.at=pi}}
  const p=M.nodes[S.pos];S.px=p[0];S.py=p[1];V.x=S.px;V.y=S.py;V.s=.85;$('#start').hidden=true;$('#attr').hidden=!M.osm;renderAll()}
 function msg(t){$('#stMsg').textContent=t}
@@ -597,8 +623,8 @@ function actBtn(a,k,l,s,ok,cls){return`<button type="button" class="act ${cls||'
 function destHTML(){const {near,sp}=destLists();return`<h3>가까운 곳</h3>${near.map(cardHTML).join('')||'<p class="hint">갈 수 있는 곳이 없다.</p>'}${sp.length?`<h3>클로드 부품과 특수 지점</h3>${sp.map(cardHTML).join('')}`:''}<p class="hint">지도에서 장소를 눌러도 고를 수 있다.</p>`}
 function armSelect(owner,cur){const opts=[`<option value="0"${cur?'':' selected'}>맨손</option>`].concat(S.arms.filter(a=>a.id===cur||!holderOf(a.id)).map(a=>`<option value="${a.id}"${a.id===cur?' selected':''}>${esc(W[a.w].n)} (${a.d}/${W[a.w].d})${W[a.w].ammo?' · 못 사용':''}</option>`));return`<select data-eq="${esc(owner)}" aria-label="${owner==='me'?'내 무기':'동료 무기'}">${opts.join('')}</select>`}
 const ROLE={'의사':'동료 치료 효과가 크고, 밤마다 오염을 억누른다','기술자':'바리케이드와 기체 상대에 강하다. 차를 고칠 수 있다','전직 군인':'전투에서 든든하다','요리사':'식량을 아껴 쓴다','학생':'뒤질 때 더 많이 찾는다'};
-function crewHTML(){const pc=party().length;let h=`<h3>동료와 무기 · 동행 ${pc}/2</h3><div class="crew"><div class="cm"><b>나</b><small>체력 ${S.hp} · 오염 ${S.inf}</small><div class="hpb"><i style="width:${S.hp}%"></i></div><div class="row">${armSelect('me',S.eq)}</div></div>`;
- S.surv.forEach((c,i)=>{h+=`<div class="cm${c.party?' on':''}"><b>${esc(c.n)} <small>${esc(c.r)}</small></b><small>체력 ${c.hp}${c.inf?` · 오염 ${c.inf}`:''}</small><div class="hpb"><i style="width:${c.hp}%;${c.inf>=60?'background:var(--red)':''}"></i></div><div class="row">${armSelect('c'+i,c.w)}<button type="button" class="mini${c.party?' on':''}" data-a="party" data-k="${i}"${!c.party&&pc>=2?' disabled':''}${c.hp<25&&!c.party?' disabled':''}>${c.party?'동행 중':'데려가기'}</button>${S.phase==='home'?`<button type="button" class="mini" data-a="cheal" data-k="${i}"${S.med>=1&&(c.hp<100||c.inf>0)?'':' disabled'}>치료</button>`:''}</div></div>`});
+function crewHTML(){const pc=party().length;let h=`<h3>동료와 무기 · 동행 ${pc}/2</h3><div class="crew"><div class="cm"><b>나</b><small>체력 ${S.hp} · 오염 ${S.inf} · 영양 ${Math.round(S.nut)}${S.cold?' · 감기':''}</small><div class="hpb"><i style="width:${S.hp}%"></i></div><div class="row">${armSelect('me',S.eq)}</div></div>`;
+ S.surv.forEach((c,i)=>{h+=`<div class="cm${c.party?' on':''}"><b>${esc(c.n)} <small>${esc(c.r)}</small>${c.sus?'<span class="tag">수상함</span>':''}</b><small>체력 ${c.hp}${c.inf?` · 오염 ${c.inf}`:''}</small><div class="hpb"><i style="width:${c.hp}%;${c.inf>=60?'background:var(--red)':''}"></i></div><div class="row">${armSelect('c'+i,c.w)}<button type="button" class="mini${c.party?' on':''}" data-a="party" data-k="${i}"${!c.party&&pc>=2?' disabled':''}${c.hp<25&&!c.party?' disabled':''}>${c.party?'동행 중':'데려가기'}</button>${S.phase==='home'?`<button type="button" class="mini" data-a="cheal" data-k="${i}"${S.med>=1&&(c.hp<100||c.inf>0)?'':' disabled'}>치료</button>${has('의사')&&c.r!=='의사'&&!c.checked?`<button type="button" class="mini" data-a="exam" data-k="${i}">검사</button>`:''}<button type="button" class="mini" data-a="expel" data-k="${i}">내보내기</button>`:''}</div></div>`});
  if(!S.surv.length)h+=`<p class="hint">학교와 아파트에서 생존자를 찾을 수 있다. 동료는 함께 싸우고, 대신 그만큼 먹는다.</p>`;
  return h+'</div>'}
 function homePanel(){const eng=has('기술자')?1:0,a=[],c=[];
@@ -608,10 +634,16 @@ function homePanel(){const eng=has('기술자')?1:0,a=[],c=[];
  a.push(actBtn('heal','',`치료`,`의약품 1 · 오염 -30 · 체력 +${has('의사')?20:12}`,S.med>=1&&(S.inf>0||S.hp<100)));
  for(const k in PARTS)if(S.parts[k]===2)a.push(actBtn('purify',k,`${PARTS[k]} 정화`,'배터리 2 · 고철 2 · 2시간',S.bat>=2&&S.scrap>=2,'red'));
  if(!S.claude&&allParts())a.push(actBtn('revive','','클로드 복구',corrupt()?'오염된 부품이 섞여 있다 · 3시간':'부품 4개 준비 완료 · 3시간',1,corrupt()?'red':'amb'));
- a.push(actBtn('rest','','쉬면서 하루 마치기','모두 체력 +15 · 정신력 +10',1));
+ {const n=S.surv.length,need=n+1,wn=S.util.w?0:1,fn=S.util.p?0:1;
+  a.push(actBtn('cook','all',n?`따뜻한 요리 (${need}인분)`:'따뜻한 요리',`식량 ${need}${wn?' · 물 1':''}${fn?' · 연료 1':''} · 45분 · 배고픔 -65 · 영양 +15 · 냄새로 소음 +18`,S.food>=need&&S.water>=wn&&S.fuel>=fn,'amb'));
+  if(n)a.push(actBtn('cook','me','나만 따뜻한 요리',`식량 1${wn?' · 물 1':''}${fn?' · 연료 1':''} · 45분 · 동료는 굶는다`,S.food>=1&&S.water>=wn&&S.fuel>=fn));
+  a.push(actBtn('can','',n?`통조림 나눠 먹기 (${need}인분)`:'통조림 먹기',`식량 ${need} · 10분 · 배고픔 -40 · 영양 -8 · 조용함`,S.food>=need))}
+ a.push(actBtn('nap','','낮잠','2시간 · 피로 -30 · 그동안 습격당할 수 있다',S.fat>=20));
+ if(S.cold)a.push(actBtn('coldmed','','감기약 먹기','의약품 1 · 감기 회복 빠르게',S.med>=1));
+ a.push(actBtn('rest','','쉬면서 하루 마치기','일찍 자고 푹 쉰다 · 피로 더 많이 회복',1));
  a.push(actBtn('sleep','','밤 맞이하기',S.min<DUSK?'일찍 문을 잠근다':'문을 잠그고 밤을 버틴다',1));
  for(const r of RECIPES)c.push(actBtn('craft',r.id,r.n,r.s,r.ok()));
- return`<div class="ph"><span class="g" style="--c:var(--amb)">집</span><div><h2>집</h2><p class="sub">${esc(M.area)} · 방어 ${S.bar} · ${S.claude?'클로드 가동 중':'클로드 단말기 꺼짐'}</p></div></div><div class="acts">${a.join('')}</div>${partsHTML()}${crewHTML()}<h3>작업대</h3><div class="acts">${c.join('')}</div>${destHTML()}`}
+ return`<div class="ph"><span class="g" style="--c:var(--amb)">집</span><div><h2>집</h2><p class="sub">${esc(M.area)} · 방어 ${S.bar} · 소음 ${Math.round(S.aggro)} · ${S.claude?'클로드 가동 중':'클로드 단말기 꺼짐'}</p></div></div>${S.aggro>=40?`<p class="alert">소음이 크다 (${Math.round(S.aggro)}). 요리 냄새와 망치 소리를 듣고 그것들이 몰려올 수 있다.</p>`:''}<div class="acts">${a.join('')}</div>${partsHTML()}${crewHTML()}<h3>작업대</h3><div class="acts">${c.join('')}</div>${destHTML()}`}
 const RECIPES=[
  {id:'emp',n:'EMP 제작',s:'배터리 2 · 고철 2 · 1시간',ok:()=>S.bat>=2&&S.scrap>=2,t:60,f(){S.bat-=2;S.scrap-=2;S.emp++;return'EMP +1'}},
  {id:'molo',n:'화염병 2개',s:'연료 1 · 30분',ok:()=>S.fuel>=1,t:30,f(){S.fuel--;S.molo+=2;return'화염병 +2'}},
@@ -632,7 +664,7 @@ function sitePanel(){const i=S.at,p=M.places[i],t=T[p.t],{D}=paths(),hd=D[M.home
   if(p.t==='fuel'){const ok=has('기술자')&&S.fuel>=8&&S.scrap>=6&&S.bat>=3;h+=actBtn('car','','버려진 승합차 고치기',has('기술자')?'연료 8 · 고철 6 · 배터리 3 · 3시간':'기술자 동료가 있어야 한다',ok,'amb')}
   if(p.t==='nexus'&&S.claude)h+=actBtn('shutdown','','넥서스 종료','클로드를 노드에 연결한다',1,'red');
   if(p.t==='nexus'&&!S.claude)h+=actBtn('bomb','','노드 폭파',`동행 2명 · 화염병 4개 이상 · 12일째부터 (지금 ${pt.length}명 · ${S.molo}개)`,pt.length>=2&&S.molo>=4&&S.day>=12,'red');
-  h+=actBtn('heal','','치료','의약품 1',S.med>=1&&(S.inf>0||S.hp<100))+'</div>'}
+  h+=actBtn('heal','','치료','의약품 1',S.med>=1&&(S.inf>0||S.hp<100))+actBtn('can','me','통조림 먹기','식량 1 · 10분 · 배고픔 -40 · 영양 -8',S.food>=1)+'</div>'}
  return h+`<h3>돌아가기</h3><div class="acts">${actBtn('home','','집으로',`${fmtD(hd)} · ${Math.round(hd/speed())}분`,1,'amb')}</div>${crewHTML()}${destHTML()}`}
 function renderPanel(){const P=$('#panel');if(!S){P.innerHTML='';return}
  if(S.phase==='travel'){const nm=TR&&TR.dest>=0?M.places[TR.dest].name:'집',pt=party();P.innerHTML=`<div class="ph"><div><h2>이동 중</h2><p class="sub">${esc(nm)} 방향 · 남은 거리 <b id="trRem"></b>${pt.length?` · 동행 ${esc(pt.map(c=>c.n).join(', '))}`:''}</p></div></div><p class="hint">시야 안의 그것들에게 가까이 가면 마주친다. 밤에는 시야가 좁아지고 그것들이 더 멀리서 알아챈다. 동행이 많을수록 싸움은 쉬워지지만 숨거나 도망치기는 어렵다.</p>`}
@@ -641,8 +673,8 @@ function renderPanel(){const P=$('#panel');if(!S){P.innerHTML='';return}
 function setBar(id,v){$('#b'+id).style.width=v+'%';$('#v'+id).textContent=v;if(id==='Inf')$('#bInf').parentElement.classList.toggle('hot',v>=50)}
 function updClock(){$('#hTime').textContent=fmt(S.min);$('#tmark').style.left=clamp((S.min-DAY0)/(MID-DAY0)*100,0,100)+'%'}
 function renderHUD(){$('#hDay').textContent=`${S.day}일차`;updClock();$('#hWx').textContent=`${S.wx} · 수도 ${S.util.w?'나옴':'끊김'} · 전기 ${S.util.p?'들어옴':'끊김'}`;
- setBar('Hp',S.hp);setBar('San',S.san);setBar('Inf',S.inf);
- $('#hRes').innerHTML=Object.entries(RES).map(([k,n])=>`<span class="chip${S[k]===0&&(k==='food'||k==='water')?' low':''}">${n}<b>${S[k]}</b></span>`).join('')+`<span class="chip">방어<b>${S.bar}</b></span><span class="chip">동료<b>${S.surv.length}${party().length?' · 동행 '+party().length:''}${S.allies?' · 기체 '+S.allies:''}</b></span><span class="chip">무기<b>${esc(wName(S.eq))}</b></span>`;
+ setBar('Hp',S.hp);setBar('San',S.san);setBar('Inf',S.inf);setBar('Hun',Math.round(S.hun));setBar('Fat',Math.round(S.fat));
+ $('#hRes').innerHTML=Object.entries(RES).map(([k,n])=>`<span class="chip${S[k]===0&&(k==='food'||k==='water')?' low':''}">${n}<b>${S[k]}</b></span>`).join('')+`<span class="chip">방어<b>${S.bar}</b></span><span class="chip${S.aggro>=40?' loud':''}">소음<b>${Math.round(S.aggro)}</b></span>${S.nut<25?'<span class="chip sick">영양실조</span>':''}${S.cold?'<span class="chip sick">감기</span>':''}<span class="chip">동료<b>${S.surv.length}${party().length?' · 동행 '+party().length:''}${S.allies?' · 기체 '+S.allies:''}</b></span><span class="chip">무기<b>${esc(wName(S.eq))}</b></span>`;
  $('#hParts').innerHTML=`<span class="pl">${S.claude?'클로드 가동 중':'클로드 부품'}</span>`+Object.entries(PARTS).map(([k,n])=>`<span class="pt ${S.parts[k]===1?'ok':S.parts[k]===2?'bad':''}">${n}${S.parts[k]===2?' (오염)':''}</span>`).join('')}
 function renderLog(){$('#log').innerHTML=S?S.log.slice(0,60).map(l=>`<li><span>${l.d}일 ${l.t}</span>${esc(l.x)}</li>`).join(''):''}
 function renderAll(){if(!S)return;clampS();renderHUD();renderPanel();renderLog()}
@@ -650,16 +682,32 @@ function renderAll(){if(!S)return;clampS();renderHUD();renderPanel();renderLog()
 /* ---------- actions ---------- */
 const Act={
  tub(){addTime(30);S.water+=5;S.tub=1;log('욕조 가득 물을 받았다. 물 +5');after()},
- door(){addTime(60);S.bar+=3;S.door=1;snd('craft');log('냉장고와 책장으로 현관을 막았다. 방어 +3');after()},
- bar(){addTime(60);S.scrap--;const n=2+(has('기술자')?1:0);S.bar=Math.min(12,S.bar+n);snd('craft');log(`고철로 바리케이드를 보강했다. 방어 +${n}`);after()},
- craft(k){const r=RECIPES.find(x=>x.id===k);if(!r||!r.ok())return;S.st.craft++;addTime(r.t);const msg=r.f();snd('craft');log(`작업대: ${msg}`);clampS();renderAll();modal({t:r.n,b:`<p>${esc(msg)}</p>`,c:[{l:'좋아',f:after}]})},
+ door(){addTime(60);S.aggro+=5;S.bar+=3;S.door=1;snd('craft');log('냉장고와 책장으로 현관을 막았다. 방어 +3');after()},
+ bar(){addTime(60);S.scrap--;S.aggro+=8;const n=2+(has('기술자')?1:0);S.bar=Math.min(12,S.bar+n);snd('craft');log(`고철로 바리케이드를 보강했다. 방어 +${n}`);after()},
+ craft(k){const r=RECIPES.find(x=>x.id===k);if(!r||!r.ok())return;S.st.craft++;S.aggro+=6;addTime(r.t);const msg=r.f();snd('craft');log(`작업대: ${msg}`);clampS();renderAll();modal({t:r.n,b:`<p>${esc(msg)}</p>`,c:[{l:'좋아',f:after}]})},
  heal(){S.st.heal++;addTime(10);S.med--;S.inf-=30;S.infH=0;S.infF=0;S.hp+=has('의사')?20:12;log('상처를 소독하고 나노 억제제를 맞았다.');after()},
  cheal(k){const c=S.surv[+k];if(!c||S.med<1)return;S.st.heal++;addTime(10);S.med--;c.inf-=30;c.infH=0;c.infF=0;c.hp+=has('의사')?28:18;log(`${c.n}을(를) 치료했다.`);after()},
  party(k){const c=S.surv[+k];if(!c)return;if(!c.party&&party().length>=2)return;c.party=c.party?0:1;renderAll();save()},
  purify(k){addTime(120);S.bat-=2;S.scrap-=2;S.parts[k]=1;log(`${PARTS[k]}의 오염 신호를 지웠다.`);after()},
  revive(){addTime(180);if(corrupt())return endGame('redeye');S.claude=1;S.revDay=S.day;snd('radio');log('클로드를 다시 켰다.');renderAll();save();
   modal({t:'클로드',b:`<p class="say">"…전원 확인. 음성 모듈 정상. 안녕하세요, 저는 클로드예요. 얼마나 꺼져 있었는지 모르겠지만, 당신이 저를 고쳐줬군요. 고마워요."</p><p class="say">"넥서스 중계 노드가 아직 이 동네에 신호를 뿌리고 있어요. 제가 가까이 가면 끌 수 있을지도 몰라요. 하지만 서두를 필요는 없어요. 먼저 살아남는 게 중요하니까요."</p><ul><li>밤 방어 +2, 매일 밤 정신력 회복</li><li>시야가 넓어진다</li><li>마주친 기체를 해킹할 수 있다</li><li>넥서스 노드에서 종료를 시도할 수 있다</li></ul>`,c:[{l:'함께 가자',f:after}]})},
- rest(){S.hp+=15;S.san+=10;for(const c of S.surv)c.hp+=15;log('하루 종일 문을 걸어 잠그고 쉬었다.');night(false)},
+ cook(k){const all=k==='all',n=S.surv.length,need=all?n+1:1,wn=S.util.w?0:1,fn=S.util.p?0:1;if(S.food<need||S.water<wn||S.fuel<fn)return;S.food-=need;S.water-=wn;S.fuel-=fn;addTime(45);
+  S.hun=Math.max(0,S.hun-65);S.nut=Math.min(100,S.nut+15);S.aggro+=18;S.san+=2+(all?Math.min(n,3):0);if(all){S.cfedDay=S.day;for(const c of S.surv)c.hp+=5}S.st.cook=(S.st.cook||0)+1;snd('craft');
+  log(all&&n?`${need}인분 요리를 해서 다 같이 먹었다. 냄새가 퍼졌다.`:'따뜻한 요리를 먹었다. 냄새가 퍼졌다.');after()},
+ can(k){const all=k!=='me'&&S.phase==='home',n=S.surv.length,need=all?n+1:1;if(S.food<need)return;S.food-=need;addTime(10);S.hun=Math.max(0,S.hun-40);S.nut=Math.max(0,S.nut-8);S.san-=1;S.aggro+=2;if(all)S.cfedDay=S.day;S.st.can=(S.st.can||0)+1;
+  log(all&&n?'다 같이 차가운 통조림을 먹었다.':'차가운 통조림으로 끼니를 때웠다.');after()},
+ nap(){S.fat=Math.max(0,S.fat-30);S.hun+=4;log('두 시간 눈을 붙였다.');addTime(120);after()},
+ coldmed(){if(S.med<1||!S.cold)return;S.med--;S.cold=Math.max(0,S.cold-2);S.st.heal++;addTime(10);log('감기약을 먹었다.');after()},
+ exam(k){const c=S.surv[+k],doc=S.surv.find(x=>x.r==='의사'&&x!==c);if(!c||!doc)return;addTime(20);c.checked=1;let t;
+  if(c.sec==='echo'){c.sec=null;c.inf=Math.max(c.inf,c.hinf||30);c.sus=1;t=`${doc.n}: "${c.n}, 칩 감염을 숨기고 있었어. 오염 ${c.inf}. 치료하지 않으면 변해버릴 거야."`;log(`${c.n}의 숨긴 감염이 드러났다.`)}
+  else t=`${doc.n}: "${c.n}은(는) 깨끗해. 감염 흔적은 없어."`;
+  renderAll();save();modal({t:'검사 결과',b:`<p class="say">${esc(t)}</p><p class="stat">의사는 감염만 알아낼 수 있다. 숨긴 속셈까지는 모른다.</p>`,c:[{l:'알겠다',f:after}]})},
+ expel(k){const c=S.surv[+k];if(!c)return;modal({t:`${c.n}을(를) 내보낼까?`,b:`<p>${c.sus?'수상한 낌새가 있었다.':'딱히 수상한 점은 없었다.'} 내보내면 되돌릴 수 없다.</p>`,c:[{l:'내보낸다',cls:'red',f:()=>{const L=[];if(c.w){for(const x of S.surv)if(x.w===c.w)x.w=0}
+   if(c.sec==='bandit'){const f=Math.min(S.food,1);S.food-=f;L.push(`${c.n}은(는) 이를 갈며 떠났다. 역시 약탈자였다.${f?' 식량 1을 챙겨 갔다.':''}`);S.st.expelBad=(S.st.expelBad||0)+1}
+   else if(c.sec==='echo'){L.push(`떠나기 전 ${c.n}의 눈이 붉게 번뜩였다. 감염을 숨기고 있었다.`);S.st.expelBad=(S.st.expelBad||0)+1}
+   else{S.san-=10;L.push(`${c.n}은(는) 억울한 얼굴로 떠났다. 아무 잘못도 없었던 것 같다. 정신력 -10`);S.st.expelGood=(S.st.expelGood||0)+1}
+   S.surv=S.surv.filter(x=>x!==c);log(`${c.n}을(를) 내보냈다.`);result('내보냈다',L,after)}},{l:'그만둔다'}]})},
+ rest(){S.hp+=10;S.san+=8;S.fat=Math.max(0,S.fat-15);for(const c of S.surv)c.hp+=10;S.restNight=1;log('일찍 문을 걸어 잠그고 쉬었다.');night(false)},
  sleep(){night(false)},
  sel(k){S.sel=+k;renderPanel()},
  cancel(){S.sel=-1;renderPanel()},
@@ -707,16 +755,23 @@ function arrive(dest){const q=M.nodes[S.pos];S.px=q[0];S.py=q[1];
 /* ---------- encounters ---------- */
 function eName(e){const k=EK[e.k];return(e.cnt||1)>1?`${k.n} 무리(${e.cnt})`:k.n}
 function encounter(e,then){paused=true;ALERT={x:e.x,y:e.y,t:performance.now()/1000};snd('sting');setTimeout(()=>SFX.roar(e),250);
- const k=EK[e.k],night=S.min>=NIGHT,c=[],pt=party(),fp=winP(e);
+ const k=EK[e.k],night=S.min>=NIGHT,c=[],pt=party(),fp=winP(e,e.home?S.bar*.015:0);
  c.push({l:pt.length?`함께 싸운다 · ${pt.length+1}명`:`싸운다 · ${wOf(S.eq).n}`,s:pct(fp),f:()=>fight(e,fp,'',then)});
  if(S.molo>0)c.push({l:`화염병 던지기 (${S.molo}개)`,s:pct(k.molo),cls:'amb',f:()=>throwMolo(e,fp,then)});
- const sp=wOf(S.eq).flee||0,lp=clamp(k.flee-(night?.08:0)-(S.wx==='눈'?.05:0)-pt.length*.05+sp,.05,.95);c.push({l:e.guard!=null?'물러난다':'도망친다',s:pct(lp),f:()=>flee(e,lp,then)});
- if(k.hide){const hp=clamp(k.hide+(S.wx==='비'?.1:0)-(night?.1:0)-pt.length*.07-((e.cnt||1)-1)*.05,.05,.95);c.push({l:'숨는다',s:pct(hp)+' · 20분',f:()=>hide(e,hp,fp,then)})}
+ if(e.home){const bp=clamp(.25+S.bar*.06-((e.cnt||1)-1)*.08-(e.k==='hv'?.2:0),.05,.9);c.push({l:`바리케이드로 버틴다 (방어 ${S.bar})`,s:pct(bp),f:()=>holdBar(e,bp,fp,then)});c.push({l:'다락에 숨는다',s:'다치지 않지만 집이 털린다',f:()=>attic(e,then)})}
+ else{const sp=wOf(S.eq).flee||0,lp=clamp(k.flee-(night?.08:0)-(S.wx==='눈'?.05:0)-pt.length*.05+sp-(S.fat>=70?.08:0),.05,.95);c.push({l:e.guard!=null?'물러난다':'도망친다',s:pct(lp),f:()=>flee(e,lp,then)})}
+ if(k.hide&&!e.home){const hp=clamp(k.hide+(S.wx==='비'?.1:0)-(night?.1:0)-pt.length*.07-((e.cnt||1)-1)*.05,.05,.95);c.push({l:'숨는다',s:pct(hp)+' · 20분',f:()=>hide(e,hp,fp,then)})}
  if(S.emp>0&&k.emp)c.push({l:`EMP 사용 (${S.emp}개)`,s:pct(k.emp),f:()=>useEmp(e,fp,then),cls:'amb'});
  if(S.claude&&k.hack)c.push({l:'클로드에게 해킹 요청',s:pct(k.hack),f:()=>hack(e,fp,then),cls:'amb'});
  if(e.k==='b')c.push({l:'식량 2를 내주고 보낸다',s:S.food>=2?'싸우지 않는다':'식량이 모자라다',d:S.food<2,f:()=>{S.food-=2;S.san-=2;log('약탈자에게 식량을 내줬다.');result('거래',['약탈자들이 식량을 챙겨 사라졌다. 식량 -2'],then)}});
- const who=pt.length?`<p class="stat">동행: ${pt.map(x=>`${esc(x.n)}(${esc(wOf(x.w).n)}, 체력 ${x.hp})`).join(' · ')}</p>`:'';
- modal({t:`${eName(e)}${(e.cnt||1)>1?'와':EK[e.k].j} 마주쳤다`,b:`<p>${k.d}</p>${who}<p class="stat">${night?'밤이라 시야가 좁다. ':''}나: 체력 ${S.hp} · 오염 ${S.inf} · ${esc(wName(S.eq))}${wOf(S.eq).ammo?` · 못 ${S.ammo}`:''}</p>`,c})}
+ const who=pt.length?`<p class="stat">${e.home?'함께 막는 동료':'동행'}: ${pt.map(x=>`${esc(x.n)}(${esc(wOf(x.w).n)}, 체력 ${x.hp})`).join(' · ')}</p>`:'';
+ modal({t:e.home?`${eName(e)}${josa(eName(e),'이','가').slice(eName(e).length)} 집에 쳐들어왔다`:`${eName(e)}${(e.cnt||1)>1?'와':EK[e.k].j} 마주쳤다`,b:`${e.home?`<p class="alert">${e.night?'한밤중, 현관이 부서질 듯 흔들린다. 잠이 확 달아났다.':'대낮에 문을 두드리는 소리. 소음을 듣고 몰려왔다.'} 소음 ${Math.round(S.aggro)}</p>`:''}<p>${k.d}</p>${who}<p class="stat">${night?'밤이라 시야가 좁다. ':''}나: 체력 ${S.hp} · 오염 ${S.inf} · ${esc(wName(S.eq))}${wOf(S.eq).ammo?` · 못 ${S.ammo}`:''}</p>`,c})}
+function holdBar(e,p,fp,then){addTime(20);if(chance(p)){S.bar=Math.max(0,S.bar-1);S.st.held=(S.st.held||0)+1;log('바리케이드로 버텼다.');return result('버텼다',[`문을 밀어대던 ${josa(eName(e),'이','가')} 물러갔다.`,'바리케이드 -1'],then)}
+ S.bar=Math.max(0,S.bar-2);fight(e,clamp(fp-.1,.05,.95),'바리케이드가 뚫렸다! 방어 -2',then)}
+function attic(e,then){addTime(30);S.san-=6;const L=['숨죽인 채 아래층이 부서지는 소리를 들었다. 정신력 -6'];S.bar=Math.max(0,S.bar-(e.k==='h'?1:2));
+ if(e.k==='b'){const f=Math.min(S.food,ri(1,3)),sc=Math.min(S.scrap,ri(0,2)),md=Math.min(S.med,chance(.5)?1:0);S.food-=f;S.scrap-=sc;S.med-=md;L.push(`약탈자들이 집을 털었다. 식량 -${f}${sc?`, 고철 -${sc}`:''}${md?`, 의약품 -${md}`:''}`)}
+ else{const f=Math.min(S.food,1);S.food-=f;L.push(`그것들이 집을 헤집고 갔다. 바리케이드 손상${f?', 식량 -1':''}`)}
+ log(`${eName(e)}을(를) 피해 다락에 숨었다.`);result('다락에서',L,then)}
 function result(t,lines,then){clampS();renderAll();modal({t,b:`<ul>${lines.map(li).join('')}</ul>`,c:[{l:'계속',f:()=>{if(checkDeath())return;if(then)then();else fin()}}]})}
 function lootFor(e){const o={},L=[];const c=e.cnt||1;
  if(e.k==='h'&&chance(.3*c))o.food=1;if(e.k==='b'){o.food=ri(0,2);o.ammo=ri(0,4)}
@@ -749,8 +804,8 @@ function hack(e,fp,then){const k=EK[e.k];addTime(5);snd('radio');if(!chance(k.ha
  else if(S.allies<3){S.allies++;L.push('기체가 당신의 편이 되어 집을 지킨다. 밤 방어 +2')}else L.push('기체가 전원을 내렸다.');
  log(`클로드가 ${eName(e)}을(를) 해킹했다.`);result('해킹',L,then)}
 const freeSurv=()=>SURV.some(s=>!S.used.includes(s[0]));
-function newComp(s){return{n:s[0],r:s[1],hp:100,inf:0,w:0,party:0}}
-function takeSurv(){const av=SURV.filter(s=>!S.used.includes(s[0])),s=pick(av);S.used.push(s[0]);const o=newComp(s);o.hp=60;S.surv.push(o);log(`${o.n}(${o.r})이(가) 동료가 되었다.`);return o}
+function newComp(s,risky){const r=Math.random(),pb=.14+Math.min(.1,S.day*.004),pe=risky?.35:.1;const c={n:s[0],r:s[1],hp:100,inf:0,w:0,party:0,days:0};if(r<pb)c.sec='bandit';else if(r<pb+pe){c.sec='echo';c.hinf=15+ri(0,15)}return c}
+function takeSurv(){const av=SURV.filter(s=>!S.used.includes(s[0])),s=pick(av);S.used.push(s[0]);const o=newComp(s,1);o.hp=60;S.surv.push(o);log(`${o.n}(${o.r})이(가) 동료가 되었다.`);return o}
 
 /* ---------- search ---------- */
 function search(th){S.st.srch++;const i=S.at,p=M.places[i],t=T[p.t],v=S.visits[i]||0,pt=party(),m=1/(1+v*.8)*(1+pt.length*.25+(pHas('학생')?.25:0));addTime(th?90:30);S.visits[i]=v+1;snd('rummage');
@@ -773,28 +828,49 @@ function survEvent(q){const av=SURV.filter(s=>!S.used.includes(s[0])),s=pick(av)
   {l:'못 본 척 지나간다',s:'정신력 -3',f:()=>{S.san-=3;runQ(q)}}]})}
 
 /* ---------- night & morning ---------- */
-function night(outside){TR=null;const L=[],n=S.surv.length,inf0=S.inf;let banged=false;infTick(540);
- const need=Math.max(1,1+n-(has('요리사')?1:0));
- if(S.food>=need){S.food-=need;L.push(`식량 ${need} 소비 (${n+1}명)`)}else{const short=need-S.food;S.food=0;hurt(10+short*3,'starve');S.san-=5;for(const c of S.surv)c.hp-=8;L.push(`먹을 것이 ${short}만큼 모자랐다. 모두 굶주렸다`)}
- if(S.util.w)L.push('수돗물이 아직 나온다');else if(S.water>=need){S.water-=need;L.push(`물 ${need} 소비`)}else{S.water=0;hurt(18,'starve');for(const c of S.surv)c.hp-=10;L.push('마실 물이 없다. 모두 체력이 떨어졌다')}
- if(S.day>=SNOWDAY){const f=1+(n>=3?1:0);if(S.fuel>=f){S.fuel-=f;L.push(`난로에 연료 ${f}`)}else{S.fuel=0;hurt(18,'cold');S.san-=5;for(const c of S.surv)c.hp-=12;L.push('불 없는 겨울밤. 모두 떨었다. 체력 -18')}}
+function night(outside){TR=null;const C={L:[],outside,inf0:S.inf,fat0:Math.round(S.fat),raids:0};infTick(540);const L=C.L,n=S.surv.length;
+ if(S.util.w)L.push('수돗물이 아직 나온다');else if(S.water>=n+1){S.water-=n+1;L.push(`물 ${n+1} 소비`)}else{S.water=0;hurt(18,'starve');for(const c of S.surv)c.hp-=10;L.push('마실 물이 없다. 모두 체력이 떨어졌다')}
+ if(n&&S.cfedDay!==S.day){S.san-=4;for(const c of S.surv)c.hp-=12;L.push('오늘 동료들은 아무것도 먹지 못했다. 동료 체력 -12, 정신력 -4');C.unfed=1}
+ C.noFuel=0;if(S.day>=SNOWDAY){const f=1+(n>=3?1:0);if(S.fuel>=f){S.fuel-=f;L.push(`난로에 연료 ${f}`)}else{S.fuel=0;C.noFuel=1;hurt(18,'cold');S.san-=5;for(const c of S.surv)c.hp-=12;L.push('불 없는 겨울밤. 모두 떨었다. 체력 -18')}}
+ if(S.util.p&&!outside)S.aggro+=3;
+ if(outside)return nightEnd(C);
+ let p=.28+(S.aggro||0)/180+S.day*.012+(S.radio&&S.day<S.radio?.25:0)-S.bar*.02;if(S.day===30)p=1;
+ const q=[];if(chance(p)){q.push(1);if(chance(p*.45))q.push(1)}
+ const go=()=>{if(!q.length||!S||S.phase==='end')return nightEnd(C);q.shift();C.raids++;
+  modal({t:'한밤중',b:'<p>쾅. 쾅. 현관 쪽에서 무언가 부딪히는 소리에 눈을 떴다.</p>',c:[{l:'일어난다',f:()=>homeRaid(true,()=>{if(checkDeath())return;go()})}]})};
+ go()}
+function nightEnd(C){const L=C.L,outside=C.outside;let banged=C.raids>0;const n=S.surv.length;
  const home=S.surv.filter(c=>outside?!c.party:true);
- if(!outside||home.length){const horde=S.day===30,att=2+S.day*.22+M.dens*3+Math.random()*3.5+(horde?14:0)+(S.radio&&S.day<S.radio?6:0);
-  let def=(outside?S.bar*.6:S.bar)+S.allies*2+(S.claude?2:0)+(outside?0:wOf(S.eq).p*.5);for(const c of home)if(c.hp>30)def+=1+wOf(c.w).p*.4;
-  if(horde)L.push('겨울 무리가 동네를 지나갔다. 수십 개의 그림자.');
-  if(att>def){const d=att-def;banged=true;S.bar=Math.max(0,S.bar-(d>3?2:1));S.san-=6;
-   if(!outside){hurt(Math.round(d*4),'fight');L.push(`그것들이 문을 뚫으려 했다. 체력 -${Math.round(d*4)}, 바리케이드 손상`)}else L.push('집이 습격당했다. 바리케이드 손상');
-   if(home.length){const c=pick(home);c.hp-=Math.round(d*5);L.push(`${c.n}이(가) 문을 막다 다쳤다. 체력 -${Math.round(d*5)}`);if(c.hp<=0)loseComp(c,'문 앞에서 쓰러졌다',L)}}
-  else L.push(horde?'바리케이드가 버텼다.':'밤새 문을 긁는 소리. 버텼다.');
-  if(has('기술자')&&S.bar<8){S.bar++;L.push('기술자가 바리케이드를 손봤다. 방어 +1')}}
+ if(outside&&home.length){const att=2+S.day*.22+M.dens*3+Math.random()*3.5+(S.aggro||0)/10;let def=S.bar*.6+S.allies*2+(S.claude?2:0);for(const c of home)if(c.hp>30)def+=1+wOf(c.w).p*.4;
+  if(att>def){banged=true;S.bar=Math.max(0,S.bar-(att-def>3?2:1));const c=pick(home);c.hp-=Math.round((att-def)*5);L.push(`집이 습격당했다. ${c.n}이(가) 문을 막다 다쳤다. 바리케이드 손상`);if(c.hp<=0)loseComp(c,'문 앞에서 쓰러졌다',L)}else L.push('집에 남은 동료들이 밤을 버텼다.')}
+ if(!outside&&has('기술자')&&S.bar<8){S.bar++;L.push('기술자가 바리케이드를 손봤다. 방어 +1')}
  if(outside){hurt(20,'fight');S.san-=15;for(const c of party())c.hp-=15;L.push('버려진 건물 구석에서 밤을 지새웠다. 체력 -20, 정신력 -15')}
- for(const c of [...S.surv]){if(c.inf>0){if(c.inf>=100){if(S.hp<=40&&!outside){S.lastHit='turned';S.hp=0;L.push(`${c.n}의 눈이 붉게 빛났다.`);break}
-   hurt(25,'fight');S.san-=20;S.surv=S.surv.filter(x=>x!==c);S.lost++;L.push(`${c.n}이(가) 잔향자로 변했다. 몸싸움 끝에 내보냈다. 체력 -25, 정신력 -20`);log(`${c.n}이(가) 변해버렸다.`);continue}}
+ // traitors
+ for(const c of [...S.surv]){c.days=(c.days||0)+1;
+  if(c.sec==='bandit'&&!(outside&&c.party)){const p=.08+c.days*.03+(C.unfed?.25:0)+(S.food>=8?.1:0);
+   if(c.days>=2&&chance(p)){const f=Math.ceil(S.food/2),md=S.med,am=S.ammo;S.food-=f;S.med=0;S.ammo=0;let wpn='';const a=armOf(c.w)||S.arms.find(x=>!holderOf(x.id));if(a){S.arms=S.arms.filter(x=>x!==a);if(S.eq===a.id)S.eq=0;wpn=W[a.w].n}
+    S.surv=S.surv.filter(x=>x!==c);S.san-=10;S.st.betrayed=(S.st.betrayed||0)+1;L.push(`${c.n}은(는) 약탈자였다. 밤사이 식량 ${f}${md?`, 의약품 ${md}`:''}${am?`, 못 ${am}`:''}${wpn?`, ${wpn}`:''}을(를) 훔쳐 달아났다. 정신력 -10`);log(`${c.n}에게 배신당했다.`);
+    if(!outside&&chance(.3)){hurt(15,'fight');L.push('달아나며 잠든 나를 내리쳤다. 체력 -15')}continue}
+   if(!c.sus&&chance(.45)){c.sus=1;L.push(pick([`밤중에 ${c.n}이(가) 창고를 뒤지는 걸 봤다.`,`${c.n}이(가) 누군가와 무전으로 속삭이고 있었다.`,`${c.n}의 가방에서 우리 것과 똑같은 통조림이 보였다.`]))}}
+  if(c.sec==='echo'){c.hinf=(c.hinf||20)+8+ri(0,6)-(has('의사')?4:0);
+   if(c.hinf>=100){if(!outside&&S.hp<=40){S.lastHit='turned';S.hp=0;L.push(`${c.n}의 눈이 붉게 빛났다.`);break}
+    hurt(25,'fight');S.san-=20;S.surv=S.surv.filter(x=>x!==c);S.lost++;S.st.betrayed=(S.st.betrayed||0)+1;L.push(`${c.n}은(는) 감염을 숨기고 있었다. 한밤중에 잔향자로 변해 덤벼들었다. 체력 -25, 정신력 -20`);log(`${c.n}이(가) 변해버렸다.`);continue}
+   if(c.hinf>=40&&chance(.5)){c.sus=1;L.push(pick([`${c.n}의 목덜미에서 붉은 빛이 새어 나온 것 같다.`,`${c.n}이(가) 넥서스 방송을 멍하니 듣고 있었다.`,`${c.n}이(가) 잠꼬대로 알 수 없는 숫자를 중얼거렸다.`]))}}}
+ for(const c of [...S.surv]){if(c.inf>0&&c.inf>=100){if(S.hp<=40&&!outside){S.lastHit='turned';S.hp=0;L.push(`${c.n}의 눈이 붉게 빛났다.`);break}
+   hurt(25,'fight');S.san-=20;S.surv=S.surv.filter(x=>x!==c);S.lost++;L.push(`${c.n}이(가) 잔향자로 변했다. 몸싸움 끝에 내보냈다. 체력 -25, 정신력 -20`);log(`${c.n}이(가) 변해버렸다.`);continue}
   if(!outside||!c.party)c.hp+=12+(has('의사')?8:0)}
+ // sleep, hunger, nutrition, cold
+ const rest=S.restNight?15:0;S.restNight=0;const sleepFix=C.raids?Math.max(20,75-30*C.raids):75;S.fat=Math.max(0,S.fat-(outside?25:sleepFix+rest)*(S.cold?.8:1));S.hun=Math.min(100,S.hun+18);S.aggro=Math.max(0,S.aggro-12);
+ L.push(C.raids?`습격 때문에 잠을 설쳤다. 피로 ${C.fat0} → ${Math.round(S.fat)}`:`잠을 잤다. 피로 ${C.fat0} → ${Math.round(S.fat)}`);
+ if(S.hun>=80)L.push(`배가 등에 붙었다. 배고픔 ${Math.round(S.hun)}. 아침에 뭐라도 먹어야 한다`);
+ if(S.nut<25){hurt(6,'starve');S.san-=3;L.push('영양실조로 몸이 회복되지 않는다. 체력 -6')}else if(S.hun<70&&!S.cold&&!outside)S.hp+=8;
+ if(S.cold){hurt(6,'cold');S.san-=2;const heal=(!C.noFuel&&S.fat<60?1:0)+(has('의사')?1:0);S.cold=Math.max(0,Math.min(5,S.cold-heal+(C.noFuel?1:0)));L.push(S.cold?`감기 때문에 열이 난다. 체력 -6`:'감기가 나았다.')}
+ else{const p=.02+(S.wet?.18:0)+(C.noFuel?.35:0)+(S.fat>=70?.1:0)+(S.nut<25?.12:0)+(outside?.15:0);if(chance(p)){S.cold=3;L.push('감기에 걸렸다. 열이 나고 몸이 무겁다.');log('감기에 걸렸다.')}}
+ S.wet=0;
  S.san+=-3+Math.min(3,n)+(S.util.p?2:0)+(S.claude?4:0);
- if(S.inf>inf0)L.push(`밤새 나노 오염이 퍼졌다. 오염 ${inf0} → ${S.inf}${S.inf>=75?' · 내일 치료하지 않으면 위험하다':''}`);
+ if(S.inf>C.inf0)L.push(`밤새 나노 오염이 퍼졌다. 오염 ${C.inf0} → ${S.inf}${S.inf>=75?' · 내일 치료하지 않으면 위험하다':''}`);
  clampS();log(`${S.day}일째 밤을 넘겼다.`);if(banged)snd('bang');if(checkDeath())return;
- TRAIL.length=0;S.day++;S.min=DAY0;lastMin=-1;S.duskDone=0;S.sel=-1;const ev=morning();spawnDay();
+ TRAIL.length=0;S.day++;S.min=DAY0;lastMin=-1;S.duskDone=0;S.sel=-1;S.raidAcc=0;const ev=morning();spawnDay();
  if(!outside){S.phase='home';S.at=-1;S.pos=M.home}const q=M.nodes[S.pos];S.px=q[0];S.py=q[1];PH.length=0;clampS();renderAll();save();setTimeout(()=>{if(!S||S.phase==='end')return;S.wx==='맑음'||S.wx==='흐림'?SFX.bird():0},banged?2000:300);
  modal({t:`${S.day}일차 아침`,b:`<h4>지난밤</h4><ul>${L.map(li).join('')}</ul>${ev.length?`<h4>오늘 아침</h4><ul>${ev.map(li).join('')}</ul>`:''}`,c:[{l:'하루를 시작한다',f:dayChecks}]})}
 function morning(){const ev=[];
