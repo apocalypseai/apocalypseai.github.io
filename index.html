@@ -385,12 +385,16 @@ async function fetchOSM(q,msg,srvs,tmo){let txt='',lastErr=null;
  if(!txt)throw lastErr||new Error('osm');return txt}
 async function loadOSM(lat,lon,area,msg,keep){
  const SRV=['https://maps.mail.ru/osm/tools/overpass/api/interpreter','https://overpass-api.de/api/interpreter'];
- const NR=1300,BR=5000,A=`(around:${NR},${lat},${lon})`,F=`(around:${BR},${lat},${lon})`;
- const qBig=`[out:json][timeout:80];(way["highway"~"^(unclassified|residential|living_street|pedestrian)$"]${A};way["highway"~"^(trunk|primary|secondary|tertiary)$"]${F};);out geom qt;way["building"](around:700,${lat},${lon});out geom qt 2200;(nwr["shop"~"^(convenience|supermarket|department_store|mall|chemist|hardware|doityourself|electronics|mobile_phone|computer)$"]${A};nwr["amenity"~"^(hospital|clinic|doctors|pharmacy|school|kindergarten|fuel|police|fire_station|university|college)$"]${A};nwr["shop"~"^(convenience|supermarket|department_store|mall|hardware|electronics)$"]${F};nwr["amenity"~"^(hospital|pharmacy|school|fuel|police|university)$"]${F};way["landuse"="residential"]["name"]${F};nwr["power"="substation"](around:2500,${lat},${lon});nwr["man_made"="communications_tower"](around:2500,${lat},${lon}););out center tags qt;`;
- const S1=`(around:1100,${lat},${lon})`,qSmall=`[out:json][timeout:35];way["highway"~"^(trunk|primary|secondary|tertiary|unclassified|residential|living_street|pedestrian)$"]${S1};out geom qt;way["building"](around:650,${lat},${lon});out geom qt 1800;(nwr["shop"~"^(convenience|supermarket|department_store|mall|chemist|hardware|doityourself|electronics|mobile_phone|computer)$"]${S1};nwr["amenity"~"^(hospital|clinic|doctors|pharmacy|school|kindergarten|fuel|police|fire_station|university|college)$"]${S1};nwr["power"="substation"]${S1};nwr["man_made"="communications_tower"]${S1};);out center tags qt;`;
- let txt='',R=BR;try{txt=await fetchOSM(qBig,msg,SRV,70000)}catch(e){msg('넓은 지도를 받지 못해 가까운 동네만 불러오는 중…');R=1100;txt=await fetchOSM(qSmall,msg,SRV.slice(0,1),40000)}
+ const NR=1300,BR=5000,A=`(around:${NR},${lat},${lon})`,F=`(around:${BR},${lat},${lon})`,F2=`(around:2500,${lat},${lon})`;
+ const qN=`[out:json][timeout:28];way["highway"~"^(trunk|primary|secondary|tertiary|unclassified|residential|living_street|pedestrian)$"]${A};out geom qt;way["building"](around:700,${lat},${lon});out geom qt 2200;(nwr["shop"~"^(convenience|supermarket|department_store|mall|chemist|hardware|doityourself|electronics|mobile_phone|computer)$"]${A};nwr["amenity"~"^(hospital|clinic|doctors|pharmacy|school|kindergarten|fuel|police|fire_station|university|college)$"]${A};);out center tags qt;`;
+ const qF=`[out:json][timeout:28];way["highway"~"^(trunk|primary|secondary|tertiary)$"]${F};out geom qt;(nwr["shop"~"^(convenience|supermarket|hardware|electronics)$"]${F};nwr["amenity"~"^(hospital|pharmacy|school|fuel|police|university)$"]${F};nwr["power"="substation"]${F2};nwr["man_made"="communications_tower"]${F2};);out center tags qt;`;
+ const st={n:'요청 중',f:'요청 중'},show=()=>msg(`지도 받는 중 · 가까운 동네 ${st.n} · 반경 5km ${st.f}`);
+ const fN=fetchOSM(qN,t=>{st.n=/KB/.test(t)?t.match(/\d+ KB/)[0]:t.match(/\d+초/)?t.match(/\d+초/)[0]:t;show()},SRV,45000).then(t=>(st.n='완료',show(),t));
+ const fF=fetchOSM(qF,t=>{st.f=/KB/.test(t)?t.match(/\d+ KB/)[0]:t.match(/\d+초/)?t.match(/\d+초/)[0]:t;show()},SRV,45000).then(t=>(st.f='완료',show(),t),()=>(st.f='실패',show(),''));
+ const tn=await fN,tf=await fF;let R=BR,txt;
+ if(tf){const jn=JSON.parse(tn),jf=JSON.parse(tf);jn.elements=(jn.elements||[]).concat(jf.elements||[]);txt=jn}else{R=NR;txt=JSON.parse(tn)}
  msg('지도를 그리는 중…');await new Promise(r=>setTimeout(r,30));
- const j=JSON.parse(txt),kx=111320*Math.cos(lat*Math.PI/180),ky=110540,P=(la,lo)=>[Math.round((lo-lon)*kx),Math.round(-(la-lat)*ky)];
+ const j=txt,kx=111320*Math.cos(lat*Math.PI/180),ky=110540,P=(la,lo)=>[Math.round((lo-lon)*kx),Math.round(-(la-lat)*ky)];
  const gk=g=>g.lat.toFixed(6)+','+g.lon.toFixed(6),ref=new Map();for(const el of j.elements||[])if(el.type==='way'&&el.tags&&el.tags.highway&&el.geometry)for(const g of el.geometry)if(g){const k=gk(g);ref.set(k,(ref.get(k)||0)+1)}
  const idx=new Map(),nodes=[],edges=[],bld=[],pre=[];
  const nid=g=>{const key=g.lat.toFixed(6)+','+g.lon.toFixed(6);let i=idx.get(key);if(i===undefined){i=nodes.length;idx.set(key,i);nodes.push(P(g.lat,g.lon))}return i};
