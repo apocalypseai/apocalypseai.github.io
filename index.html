@@ -349,9 +349,9 @@ function nearest(nodes,x,y,skip){let b=-1,bd=1e18;for(let i=0;i<nodes.length;i++
 function finishMap(g,pre,r,area,osm,bld,need,keep){
  const home=nearest(g.nodes,0,0),H=g.nodes[home],used=new Set([home]),places=[],cnt={},kmap={},near={},cell={};
  const add=(t,name,n)=>{if(n<0||used.has(n))return 0;used.add(n);places.push({t,name,n});cnt[t]=(cnt[t]||0)+1;return 1};
- if(keep){let mx=0;for(const n of g.nodes)mx=Math.max(mx,Math.hypot(n[0],n[1]));for(const k of keep){if(k.base||Math.hypot(k.x,k.y)>mx)continue;if(T[k.t].sp&&cnt[k.t])continue;const n=nearest(g.nodes,k.x,k.y,used);if(n<0||Math.hypot(g.nodes[n][0]-k.x,g.nodes[n][1]-k.y)>250)continue;if(add(k.t,k.name,n)){kmap[k.i]=places.length-1;const d=Math.hypot(k.x,k.y);if(!T[k.t].sp){if(d<1300)near[k.t]=(near[k.t]||0)+1;else cell[k.t+':'+Math.floor(k.x/900)+':'+Math.floor(k.y/900)]=1}}}}
+ if(keep){let mx=0;for(const n of g.nodes)mx=Math.max(mx,Math.hypot(n[0],n[1]));for(const k of keep){if(k.base||Math.hypot(k.x,k.y)>mx)continue;if(T[k.t].sp&&cnt[k.t])continue;const n=nearest(g.nodes,k.x,k.y,used);if(n<0||Math.hypot(g.nodes[n][0]-k.x,g.nodes[n][1]-k.y)>250)continue;if(add(k.t,k.name,n)){kmap[k.i]=places.length-1;const d=Math.hypot(k.x,k.y);if(!T[k.t].sp){if(d<1300)near[k.t]=(near[k.t]||0)+1;else{const cs=d>5000?1600:900;cell[k.t+':'+cs+':'+Math.floor(k.x/cs)+':'+Math.floor(k.y/cs)]=1}}}}}
  pre.sort((a,b)=>Math.hypot(a.x,a.y)-Math.hypot(b.x,b.y));
- for(const p of pre){const sp=T[p.t].sp,d=Math.hypot(p.x,p.y),key=p.t+':'+Math.floor(p.x/900)+':'+Math.floor(p.y/900);
+ for(const p of pre){const sp=T[p.t].sp,d=Math.hypot(p.x,p.y),cs=d>5000?1600:900,key=p.t+':'+cs+':'+Math.floor(p.x/cs)+':'+Math.floor(p.y/cs);
   if(sp){if(cnt[p.t]||d>2500)continue}else if(d<1300){if((near[p.t]||0)>=(p.t==='conv'||p.t==='apt'?5:3))continue}else if(cell[key])continue;
   const n=nearest(g.nodes,p.x,p.y,used);if(n<0||Math.hypot(g.nodes[n][0]-p.x,g.nodes[n][1]-p.y)>(d<1300?130:260))continue;if(dist(g.nodes[n],H)<60)continue;
   if(add(p.t,p.name,n)&&!sp){if(d<1300)near[p.t]=(near[p.t]||0)+1;else cell[key]=1}}
@@ -378,21 +378,25 @@ function osmType(t){const s=t.shop,a=t.amenity;
  if(a==='university'||a==='college')return'lab';if(t.landuse==='residential'&&t.name)return'apt';if(t.power==='substation')return'sub';if(t.man_made==='communications_tower')return'tower';return null}
 async function fetchOSM(q,msg,srvs,tmo){let txt='',lastErr=null;
  for(let si=0;si<srvs.length&&!txt;si++){const ac=new AbortController(),to=setTimeout(()=>ac.abort(),tmo),t0=Date.now(),tick=setInterval(()=>msg(`지도 서버 ${si+1}/${srvs.length}에 요청 중… ${Math.round((Date.now()-t0)/1000)}초`),1000);
-  try{const res=await fetch(srvs[si],{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'},signal:ac.signal});if(!res.ok)throw new Error('http '+res.status);
+  try{let res;for(let k=0;k<3;k++){res=await fetch(srvs[si],{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'},signal:ac.signal});if(res.ok||![429,502,503,504].includes(res.status)||Date.now()-t0>tmo-8000)break;await new Promise(r=>setTimeout(r,2500+k*2500))}if(!res.ok)throw new Error('http '+res.status);
    let body='';if(res.body&&res.body.getReader){const rd=res.body.getReader(),dec=new TextDecoder();let got=0;clearInterval(tick);for(;;){const {done,value}=await rd.read();if(done)break;got+=value.length;body+=dec.decode(value,{stream:true});msg(`도로·건물 데이터 받는 중… ${Math.round(got/1024)} KB`)}body+=dec.decode()}else body=await res.text();
    if(body.trim()[0]!=='{')throw new Error('not json');txt=body}
   catch(e){lastErr=e}finally{clearTimeout(to);clearInterval(tick)}}
  if(!txt)throw lastErr||new Error('osm');return txt}
 async function loadOSM(lat,lon,area,msg,keep){
  const SRV=['https://maps.mail.ru/osm/tools/overpass/api/interpreter','https://overpass-api.de/api/interpreter'];
- const NR=1300,BR=5000,A=`(around:${NR},${lat},${lon})`,F=`(around:${BR},${lat},${lon})`,F2=`(around:2500,${lat},${lon})`;
+ const NR=1300,BR=10000,A=`(around:${NR},${lat},${lon})`,F=`(around:${BR},${lat},${lon})`,F2=`(around:2500,${lat},${lon})`;
  const qN=`[out:json][timeout:28];way["highway"~"^(trunk|primary|secondary|tertiary|unclassified|residential|living_street|pedestrian)$"]${A};out geom qt;way["building"](around:700,${lat},${lon});out geom qt 2200;(nwr["shop"~"^(convenience|supermarket|department_store|mall|chemist|hardware|doityourself|electronics|mobile_phone|computer)$"]${A};nwr["amenity"~"^(hospital|clinic|doctors|pharmacy|school|kindergarten|fuel|police|fire_station|university|college)$"]${A};);out center tags qt;`;
- const qF=`[out:json][timeout:28];way["highway"~"^(trunk|primary|secondary|tertiary)$"]${F};out geom qt;(nwr["shop"~"^(convenience|supermarket|hardware|electronics)$"]${F};nwr["amenity"~"^(hospital|pharmacy|school|fuel|police|university)$"]${F};nwr["power"="substation"]${F2};nwr["man_made"="communications_tower"]${F2};);out center tags qt;`;
- const st={n:'요청 중',f:'요청 중'},show=()=>msg(`지도 받는 중 · 가까운 동네 ${st.n} · 반경 5km ${st.f}`);
- const fN=fetchOSM(qN,t=>{st.n=/KB/.test(t)?t.match(/\d+ KB/)[0]:t.match(/\d+초/)?t.match(/\d+초/)[0]:t;show()},SRV,45000).then(t=>(st.n='완료',show(),t));
- const fF=fetchOSM(qF,t=>{st.f=/KB/.test(t)?t.match(/\d+ KB/)[0]:t.match(/\d+초/)?t.match(/\d+초/)[0]:t;show()},SRV,45000).then(t=>(st.f='완료',show(),t),()=>(st.f='실패',show(),''));
- const tn=await fN,tf=await Promise.race([fF,new Promise(r=>setTimeout(()=>r(''),25000))]);if(!tf){st.f='건너뜀';show()}let R=BR,txt;
- if(tf){const jn=JSON.parse(tn),jf=JSON.parse(tf);jn.elements=(jn.elements||[]).concat(jf.elements||[]);txt=jn}else{R=NR;txt=JSON.parse(tn)}
+ const qR=`[out:json][timeout:28];way["highway"~"^(trunk|primary|secondary|tertiary)$"]${F};out geom qt;`;
+ const qP=`[out:json][timeout:28];(nwr["shop"~"^(convenience|supermarket|hardware|electronics)$"]${F};nwr["amenity"~"^(hospital|pharmacy|school|fuel|police|university)$"]${F};nwr["power"="substation"]${F2};nwr["man_made"="communications_tower"]${F2};);out center tags qt;`;
+ const st={n:'요청 중',r:'대기',p:'대기'},show=()=>msg(`지도 받는 중 · 가까운 동네 ${st.n} · 반경 10km 도로 ${st.r} · 장소 ${st.p}`),up=k=>t=>{st[k]=/KB/.test(t)?t.match(/\d+ KB/)[0]:/\d+초/.test(t)?t.match(/\d+초/)[0]:t;show()};
+ const fN=fetchOSM(qN,up('n'),SRV,45000).then(t=>(st.n='완료',show(),t));
+ const fR=fetchOSM(qR,up('r'),SRV,45000).then(t=>(st.r='완료',show(),t),()=>(st.r='실패',show(),''));
+ const tn=await fN;
+ const fP=fetchOSM(qP,up('p'),SRV,40000).then(t=>(st.p='완료',show(),t),()=>(st.p='실패',show(),''));
+ const far=await Promise.race([Promise.all([fR,fP]),new Promise(r=>setTimeout(()=>r(['','']),35000))]),tr=far[0],tp=far[1];
+ let R=BR,txt=JSON.parse(tn);
+ if(tr&&tp){const jr=JSON.parse(tr),jp=JSON.parse(tp);txt.elements=(txt.elements||[]).concat(jr.elements||[],jp.elements||[])}else{R=NR;if(st.r!=='완료'||st.p!=='완료'){st.r=st.r==='완료'?st.r:'건너뜀';st.p=st.p==='완료'?st.p:'건너뜀';show()}}
  msg('지도를 그리는 중…');await new Promise(r=>setTimeout(r,30));
  const j=txt,kx=111320*Math.cos(lat*Math.PI/180),ky=110540,P=(la,lo)=>[Math.round((lo-lon)*kx),Math.round(-(la-lat)*ky)];
  const gk=g=>g.lat.toFixed(6)+','+g.lon.toFixed(6),ref=new Map();for(const el of j.elements||[])if(el.type==='way'&&el.tags&&el.tags.highway&&el.geometry)for(const g of el.geometry)if(g){const k=gk(g);ref.set(k,(ref.get(k)||0)+1)}
@@ -400,7 +404,7 @@ async function loadOSM(lat,lon,area,msg,keep){
  const nid=g=>{const key=g.lat.toFixed(6)+','+g.lon.toFixed(6);let i=idx.get(key);if(i===undefined){i=nodes.length;idx.set(key,i);nodes.push(P(g.lat,g.lon))}return i};
  for(const el of j.elements||[]){const t=el.tags||{};
   if(el.type==='way'&&t.highway&&el.geometry){const cls=/^(trunk|primary|secondary|tertiary)$/.test(t.highway)?1:/^(footway|path|pedestrian)$/.test(t.highway)?2:0,G=el.geometry;let prev=-1,lk=null;
-   for(let gi=0;gi<G.length;gi++){const g=G[gi];if(!g)continue;if(gi>0&&gi<G.length-1&&ref.get(gk(g))<2){const p=P(g.lat,g.lon);if(Math.hypot(p[0],p[1])>1500&&lk&&Math.hypot(p[0]-lk[0],p[1]-lk[1])<70)continue}const i=nid(g);lk=nodes[i];if(prev>=0&&prev!==i)edges.push([prev,i,cls]);prev=i}continue}
+   for(let gi=0;gi<G.length;gi++){const g=G[gi];if(!g)continue;if(gi>0&&gi<G.length-1&&ref.get(gk(g))<2){const p=P(g.lat,g.lon);{const dd=Math.hypot(p[0],p[1]);if(dd>1500&&lk&&Math.hypot(p[0]-lk[0],p[1]-lk[1])<(dd>5000?120:70))continue}}const i=nid(g);lk=nodes[i];if(prev>=0&&prev!==i)edges.push([prev,i,cls]);prev=i}continue}
   if(el.type==='way'&&t.building&&el.geometry){const f=[];for(const g of el.geometry)if(g){const p=P(g.lat,g.lon);f.push(p[0],p[1])}if(f.length>=6){bld.push(f);if(t.building==='apartments'){let cx=0,cy=0;for(let i=0;i<f.length;i+=2){cx+=f[i];cy+=f[i+1]}pre.push({t:'apt',name:t.name||'아파트',x:cx/(f.length/2),y:cy/(f.length/2)})}}}
   const ty=osmType(t);if(ty){const la=el.lat!=null?el.lat:el.center&&el.center.lat,lo=el.lon!=null?el.lon:el.center&&el.center.lon;if(la!=null){const p=P(la,lo);pre.push({t:ty,name:String(t.name||T[ty].n).slice(0,24),x:p[0],y:p[1]})}}}
  const g=keepLargest(nodes,edges);if(g.nodes.length<40)throw new Error('roads');
@@ -621,7 +625,7 @@ function newGame(meta){DJsrc=-1;if(M)delete M.keepMap;UI.tab='main';TRAIL.length
  E=S.E;const h=M.nodes[M.home];S.px=h[0];S.py=h[1];V.x=h[0];V.y=h[1];V.s=.85;follow=true;spawnDay();
  log(`${M.area}의 집에서 눈을 떴다. 11월의 아침이다.`);
  $('#start').hidden=true;$('#attr').hidden=!M.osm;renderAll();save();
- modal({t:'1일차 아침',b:`<p>몇 해 전, 인공지능 넥서스가 인간에게 전쟁을 걸었다. 사람들의 신경 칩과 도시의 기계들이 하룻밤 사이 넥서스의 명령을 따랐다. 인간 편에 섰던 AI 클로드는 넥서스와 맞서다 부서졌다.</p><p>전쟁은 끝났고 넥서스도 무너졌다. 하지만 ${esc(M.area)}에 남은 중계 노드 하나가 아직 신호를 흘린다. 명령에서 풀려난 사람들(잔향자)과 기계들은 망가진 채 거리를 떠돈다. 제정신인 사람들 중에도 약탈자가 생겼다.</p><p class="say">창고의 클로드 단말기. 코어 칩, 메모리, 안테나, 전원 셀. 네 부품만 찾으면 다시 켤 수 있을지도 모른다.</p><p class="stat">클로드 부품은 특정 직업의 동료와 재료가 있어야 얻을 수 있습니다. 어떤 동료와 재료가 필요한지, 어디에 있는지는 아무도 모른다. 동네를 뒤져 단서를 모아야 한다.</p><h4>살아남는 법</h4><ul><li>욕조에 물을 받고 현관을 막는다</li><li>생존자를 찾아 동료로 만들고, 둘까지 데리고 나가 함께 싸운다</li><li>무기는 쓸수록 닳는다. 작업대에서 만들고 고친다</li><li>식량과 물은 사람 수만큼 든다. 18일째부터는 겨울이다</li><li>나노 오염은 시간이 갈수록 더 빨리 퍼진다. 억제제는 아주 귀하다. 없으면 오염된 부위를 잘라내야 할 수도 있다</li><li>다친 상처를 방치하면 곪아서 고열로 죽는다. 붕대와 항생제를 챙기자</li><li>의사는 약을 조합하고, 요리사는 식량을 아끼고, 군인은 싸우고, 학생은 잘 찾고, 기술자는 잘 고친다</li><li>책 읽기, 명상, 대화로 정신력을 지킨다</li><li>튼튼한 건물로 거점을 옮길 수 있다. 실제 지도라면 새 거점을 중심으로 반경 5km가 열린다</li><li>동료가 둘 이상이면 불침번을 세워 밤 습격에 대비한다</li><li>밥은 직접 해 먹는다. 따뜻한 요리는 냄새가, 망치질은 소리가 그것들을 집으로 부른다</li><li>통조림만 먹거나 오래 굶으면 영양실조, 비 맞고 다니거나 추우면 감기에 걸린다</li><li>동료 중에는 정체나 감염을 숨긴 사람이 있을 수 있다</li></ul>`,c:[{l:'시작한다'}]})}
+ modal({t:'1일차 아침',b:`<p>몇 해 전, 인공지능 넥서스가 인간에게 전쟁을 걸었다. 사람들의 신경 칩과 도시의 기계들이 하룻밤 사이 넥서스의 명령을 따랐다. 인간 편에 섰던 AI 클로드는 넥서스와 맞서다 부서졌다.</p><p>전쟁은 끝났고 넥서스도 무너졌다. 하지만 ${esc(M.area)}에 남은 중계 노드 하나가 아직 신호를 흘린다. 명령에서 풀려난 사람들(잔향자)과 기계들은 망가진 채 거리를 떠돈다. 제정신인 사람들 중에도 약탈자가 생겼다.</p><p class="say">창고의 클로드 단말기. 코어 칩, 메모리, 안테나, 전원 셀. 네 부품만 찾으면 다시 켤 수 있을지도 모른다.</p><p class="stat">클로드 부품은 특정 직업의 동료와 재료가 있어야 얻을 수 있습니다. 어떤 동료와 재료가 필요한지, 어디에 있는지는 아무도 모른다. 동네를 뒤져 단서를 모아야 한다.</p><h4>살아남는 법</h4><ul><li>욕조에 물을 받고 현관을 막는다</li><li>생존자를 찾아 동료로 만들고, 둘까지 데리고 나가 함께 싸운다</li><li>무기는 쓸수록 닳는다. 작업대에서 만들고 고친다</li><li>식량과 물은 사람 수만큼 든다. 18일째부터는 겨울이다</li><li>나노 오염은 시간이 갈수록 더 빨리 퍼진다. 억제제는 아주 귀하다. 없으면 오염된 부위를 잘라내야 할 수도 있다</li><li>다친 상처를 방치하면 곪아서 고열로 죽는다. 붕대와 항생제를 챙기자</li><li>의사는 약을 조합하고, 요리사는 식량을 아끼고, 군인은 싸우고, 학생은 잘 찾고, 기술자는 잘 고친다</li><li>책 읽기, 명상, 대화로 정신력을 지킨다</li><li>튼튼한 건물로 거점을 옮길 수 있다. 실제 지도라면 새 거점을 중심으로 반경 10km가 열린다</li><li>동료가 둘 이상이면 불침번을 세워 밤 습격에 대비한다</li><li>밥은 직접 해 먹는다. 따뜻한 요리는 냄새가, 망치질은 소리가 그것들을 집으로 부른다</li><li>통조림만 먹거나 오래 굶으면 영양실조, 비 맞고 다니거나 추우면 감기에 걸린다</li><li>동료 중에는 정체나 감염을 숨긴 사람이 있을 수 있다</li></ul>`,c:[{l:'시작한다'}]})}
 function restore(data){M=data.M;if(!M.bld)M.bld=[];S=data.S;if(M.lat==null&&M.osm&&S.meta&&S.meta.lat!=null){M.lat=S.meta.lat;M.lon=S.meta.lon;M.R=1100}buildAdj();
  if(S.med!=null){S.band=(S.band||0)+S.med;delete S.med}for(const k of ['band','abx','nano','coldm','chem','alc','book'])S[k]=S[k]||0;S.wound=S.wound||0;S.amp=S.amp||0;if(S.watch==null)S.watch='';if(!S.baseName)S.baseName='집';
  if(S.recipes)for(const k in S.recipes){const r=S.recipes[k];if(r.mat&&r.mat.med!=null){const m=Object.assign({},r.mat);delete m.med;m.chem=1;r.mat=m}}if(!S.recipes)S.recipes=makeRecipes();if(!S.known)S.known={};if(!S.clue){S.clue={};for(const k in S.known)setClue(k,'role','type','place','mat')}if(!S.st)S.st=newSt();if(S.hun==null){S.hun=30;S.fat=20;S.nut=60;S.aggro=10;S.cold=0;S.cfedDay=S.day;S.raidAcc=0}E=S.E=S.E||[];TR=null;PH.length=0;document.body.classList.remove('pre');
@@ -739,7 +743,7 @@ function sitePanel(){const i=S.at,p=M.places[i],t=T[p.t],{D}=paths(),hd=D[M.home
   if(p.t==='fuel'){const ok=has('기술자')&&S.fuel>=8&&S.scrap>=6&&S.bat>=3;h+=actBtn('car','','버려진 승합차 고치기',has('기술자')?'연료 8 · 고철 6 · 배터리 3 · 3시간':'기술자 동료가 있어야 한다',ok,'amb')}
   if(p.t==='nexus'&&S.claude)h+=actBtn('shutdown','','넥서스 종료','클로드를 노드에 연결한다',1,'red');
   if(p.t==='nexus'&&!S.claude)h+=actBtn('bomb','','노드 폭파',`동행 2명 · 화염병 4개 이상 · 12일째부터 (지금 ${pt.length}명 · ${S.molo}개)`,pt.length>=2&&S.molo>=4&&S.day>=12,'red');
-  {const bd=BASEDEF[p.t],k=partAt(i);if(bd!=null&&!p.base&&!(k&&!S.parts[k]))h+=actBtn('base','','여기를 새 거점으로',(S.visits[i]||0)?`방어 기본 ${bd} · 2시간 · 소음 0${M.osm&&M.lat!=null?' · 이곳 중심 반경 5km 지도':''}`:'먼저 한 번은 뒤져봐야 한다',(S.visits[i]||0)>0&&S.min<NIGHT,'amb')}
+  {const bd=BASEDEF[p.t],k=partAt(i);if(bd!=null&&!p.base&&!(k&&!S.parts[k]))h+=actBtn('base','','여기를 새 거점으로',(S.visits[i]||0)?`방어 기본 ${bd} · 2시간 · 소음 0${M.osm&&M.lat!=null?' · 이곳 중심 반경 10km 지도':''}`:'먼저 한 번은 뒤져봐야 한다',(S.visits[i]||0)>0&&S.min<NIGHT,'amb')}
   h+=actBtn('can','me','통조림 먹기','식량 1 · 10분 · 배고픔 -40 · 영양 -8',S.food>=1)+'</div><h3>치료</h3>'+medHTML(false)}
  return h+`<h3>돌아가기</h3><div class="acts">${actBtn('home','','집으로',`${fmtD(hd)} · ${Math.round(hd/speed())}분`,1,'amb')}</div>${crewHTML()}${destHTML()}`}
 function renderPanel(){const P=$('#panel');if(!S){P.innerHTML='';return}
@@ -777,7 +781,7 @@ const Act={
  tab(k){UI.tab=k;renderPanel()},
  watch(){const el=S.surv.filter(c=>c.hp>30);if(S.surv.length<2||!el.length){S.watch='';return renderPanel()}const i=el.findIndex(c=>c.n===S.watch);S.watch=i+1<el.length?el[i+1].n:'';renderAll();save()},
  base(){const i=S.at,p=M.places[i];if(!p||BASEDEF[p.t]==null)return;const gps=M.osm&&M.lat!=null;
-  modal({t:`${p.name}(으)로 거점을 옮길까?`,b:`<p>짐과 동료를 모두 옮긴다. 두 시간쯤 걸린다.</p><ul><li>방어가 ${BASEDEF[p.t]}부터 다시 시작한다 (지금 ${S.bar}). 현관과 바리케이드는 새로 막아야 한다</li><li>그동안 쌓인 소음이 사라진다</li><li>지금 거점은 '옛 거점'으로 남는다</li>${gps?'<li>새 거점을 중심으로 반경 5km 지도를 다시 불러온다. 더 먼 동네까지 갈 수 있다</li>':''}</ul>`,c:[{l:'옮긴다',cls:'amb',f:()=>moveBase(i)},{l:'그만둔다',f:fin}]})},
+  modal({t:`${p.name}(으)로 거점을 옮길까?`,b:`<p>짐과 동료를 모두 옮긴다. 두 시간쯤 걸린다.</p><ul><li>방어가 ${BASEDEF[p.t]}부터 다시 시작한다 (지금 ${S.bar}). 현관과 바리케이드는 새로 막아야 한다</li><li>그동안 쌓인 소음이 사라진다</li><li>지금 거점은 '옛 거점'으로 남는다</li>${gps?'<li>새 거점을 중심으로 반경 10km 지도를 다시 불러온다. 더 먼 동네까지 갈 수 있다</li>':''}</ul>`,c:[{l:'옮긴다',cls:'amb',f:()=>moveBase(i)},{l:'그만둔다',f:fin}]})},
  cheal(k){const c=S.surv[+k];if(!c||S.band<1)return;S.st.heal++;addTime(10);S.band--;c.hp+=has('의사')?30:18;log(`${c.n}의 상처에 붕대를 감았다.`);after()},
  cnano(k){const c=S.surv[+k];if(!c||S.nano<1)return;S.st.heal++;addTime(10);S.nano--;c.inf-=has('의사')?45:35;c.infH=0;c.infF=0;log(`${c.n}에게 나노 억제제를 놓았다.`);after()},
  party(k){const c=S.surv[+k];if(!c)return;if(!c.party&&party().length>=2)return;c.party=c.party?0:1;renderAll();save()},
@@ -839,7 +843,7 @@ function moveBase(i){const p=M.places[i],old=M.home;addTime(120);S.st.moves=(S.s
  modal({t:'새 거점',b:`<p>${esc(p.name)}에 짐을 풀었다. 현관부터 막아야 한다.</p><p class="stat">방어 ${S.bar} · 소음 0</p>`,c:[{l:'좋아',f:after}]})}
 async function rebase(){const H=M.nodes[M.home],kx=111320*Math.cos(M.lat*Math.PI/180),ky=110540,lat=M.lat-H[1]/ky,lon=M.lon+H[0]/kx;
  const keep=M.places.map((p,i)=>{const q=M.nodes[p.n];return{i,t:p.t,name:p.name,base:p.base,la:M.lat-q[1]/ky,lo:M.lon+q[0]/kx}});
- renderAll();save();modal({t:'거점을 옮기는 중',b:'<p>짐을 나르는 동안 새 거점 주변 지도를 그린다. 반경 5km.</p><p class="stat" id="rbMsg" role="status">지도 서버에 요청 중…</p>',c:[]});
+ renderAll();save();modal({t:'거점을 옮기는 중',b:'<p>짐을 나르는 동안 새 거점 주변 지도를 그린다. 반경 10km.</p><p class="stat" id="rbMsg" role="status">지도 서버에 요청 중…</p>',c:[]});
  let M2=null;try{M2=await loadOSM(lat,lon,M.area,t=>{const e=$('#rbMsg');if(e)e.textContent=t},keep)}catch(e){M2=null}
  closeModal();if(!S||S.phase==='end')return;
  if(!M2){log('지도 서버에 닿지 않아, 지금 지도 안에서만 거점을 옮겼다.');renderAll();save();return modal({t:'새 거점',b:'<p>짐을 풀었다. 하지만 지도 서버에 닿지 않아 지도를 넓히지는 못했다.</p><p class="stat">다음에 다시 거점을 옮기면 넓은 지도를 다시 불러온다.</p>',c:[{l:'좋아',f:after}]})}
@@ -853,8 +857,8 @@ async function rebase(){const H=M.nodes[M.home],kx=111320*Math.cos(M.lat*Math.PI
   if(cand.length)r.pi=pick(cand);else{r.pi=M.places.findIndex(p=>T[p.t].part===k);r.sp=1}}
  buildAdj();S.pos=M.home;S.at=-1;S.phase='home';S.sel=-1;const h=M.nodes[M.home];S.px=h[0];S.py=h[1];V.x=h[0];V.y=h[1];follow=true;
  E.length=0;spawn(Math.round(6+M.dens*8+S.day*.4));PH.length=0;TRAIL.length=0;
- log(`새 거점을 중심으로 반경 ${Math.round((M.R||5000)/1000)}km 지도가 열렸다.`);renderAll();save();
- modal({t:'새 거점',b:`<p>${esc(S.baseName)}에 짐을 풀었다. 창밖으로 처음 보는 거리가 펼쳐진다.</p><p class="stat">새 거점 중심 반경 ${Math.round((M.R||5000)/1000)}km · 갈 수 있는 곳 ${M.places.filter(p=>!p.base).length}곳 · 방어 ${S.bar}</p>`,c:[{l:'좋아',f:after}]})}
+ log(`새 거점을 중심으로 반경 ${Math.round((M.R||10000)/1000)}km 지도가 열렸다.`);renderAll();save();
+ modal({t:'새 거점',b:`<p>${esc(S.baseName)}에 짐을 풀었다. 창밖으로 처음 보는 거리가 펼쳐진다.</p><p class="stat">새 거점 중심 반경 ${Math.round((M.R||10000)/1000)}km · 갈 수 있는 곳 ${M.places.filter(p=>!p.base).length}곳 · 방어 ${S.bar}</p>`,c:[{l:'좋아',f:after}]})}
 
 /* ---------- travel ---------- */
 function startTravel(dest){const tn=dest<0?M.home:M.places[dest].n;if(tn===S.pos)return arrive(dest);const ns=pathNodes(tn);if(!ns)return;
