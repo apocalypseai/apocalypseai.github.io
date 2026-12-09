@@ -332,6 +332,7 @@ const END={
  massacre:{k:'사망',t:'불타는 노드',h:'넥서스 폭파에 실패한다',x:'화염병은 모자랐고 경비 기체는 너무 많았다. 불길 속에서 동료들의 비명이 하나씩 끊겼다. 노드는 그을렸을 뿐, 여전히 붉게 빛났다.'},
  fever:{k:'사망',t:'고열',h:'곪은 상처를 방치한다',x:'작은 상처였다. 붕대 한 롤, 항생제 한 알이 없었다. 사흘째 밤, 열에 들뜬 꿈속에서 전쟁 전의 거리를 걸었다. 다시 눈을 뜨지 못했다.'},
  shock:{k:'사망',t:'수술대 위에서',h:'의사 없이 무리하게 절단한다',x:'식칼을 불에 달궜다. 이를 악물었지만 피가 너무 많이 났다. 의사가 있었다면 달랐을까.'},
+ king:{k:'해피',hid:1,t:'죽은 자들의 왕일지도?!',h:'동료 없이, 혼자, 오래, 많이',x:'서른 번째 아침. 문을 열고 나서자 골목의 잔향자들이 멈춰 섰다. 아무도 다가오지 않았다. 부서진 기체의 붉은 눈이 하나둘 꺼졌다. 이 거리에서 살아 움직이는 것들 중 가장 오래 버틴 것은 나였다. 누구에게 물려받은 것도, 누가 씌워준 것도 아닌 왕관. 죽은 자들의 왕일지도 모르겠다. 적어도 이 동네에서는.'},
  vital:{k:'사망',t:'급소',h:'의사 동료 없이, 아주 드물게 단 한 방에 쓰러진다',x:'체력은 충분했다. 단 한 번, 운이 없었을 뿐이다. 아스팔트가 차갑다는 생각을 마지막으로 모든 소리가 멀어졌다.'},
  lastorder:{k:'사망',t:'마지막 명령',h:'클로드와 넥서스 앞에서 버티지 못한다',x:'경비 기체들이 문을 부쉈다. 클로드의 마지막 송신이 끊기고, 넥서스의 불빛은 더 밝아졌다.'}
 };
@@ -571,10 +572,11 @@ function partsHTML(){const [n,t]=clueCount(),Q='<i class="q">???</i>';const rows
   return`<li><b>${PARTS[k]}</b><span>${who}</span><small>장소: ${where}</small></li>`}).join('');
  return`<h3>클로드 부품 · 단서 ${n}/${t}</h3><p class="hint">클로드 부품은 특정 직업의 동료와 재료가 있어야 얻을 수 있습니다. 동네 곳곳을 뒤져 단서를 모으세요.</p><ul class="plist">${rows}</ul>`}
 function newSt(){return{kill:{h:0,r:0,d:0,b:0,hv:0,g:0},molo:0,emp:0,hack:0,srch:0,flee:0,hide:0,craft:0,heal:0,recruit:0}}
-function addKill(e){S.st.kill[e.k]=(S.st.kill[e.k]||0)+(e.cnt||1)}
+function addKill(e){S.st.kill[e.k]=(S.st.kill[e.k]||0)+(e.cnt||1);if(!S.surv.length)S.soloK=(S.soloK||0)+(e.cnt||1)}
 function jobOf(id){const st=S.st,K=st.kill,mech=(K.r||0)+(K.hv||0)+(K.g||0),kills=Object.values(K).reduce((a,b)=>a+b,0),km=S.walked/1000;
  const C=[
   ['인류의 희망',id==='dawn'?3:0,'클로드와 함께 넥서스를 껐다'],
+  ['죽은 자들의 왕',id==='king'?4:0,`동료 없이 ${S.soloD||0}일, 혼자서 그것들을 ${S.soloK||0}번 쓰러뜨렸다`],
   ['튜토리얼 탈락자',END[id].k==='사망'&&S.day<=3?2.5:0,`${S.day}일 만에 쓰러졌다`],
   ['루피',S.maxSurv>=4&&S.day>=15?1.2*S.maxSurv/4:0,`동료를 ${S.maxSurv}명까지 모아 ${S.day}일을 버텼다`],
   ['헬스 트레이너',(K.h||0)/15,`잔향자 ${K.h||0}명을 쓰러뜨렸다`],
@@ -1005,6 +1007,13 @@ function nightEnd(C){const L=C.L,outside=C.outside;let banged=C.raids>0;const n=
  else{const p=.02+(S.wet?.18:0)+(C.noFuel?.35:0)+(S.fat>=70?.1:0)+(S.nut<25?.12:0)+(outside?.15:0);if(chance(p)){S.cold=3;L.push('감기에 걸렸다. 열이 나고 몸이 무겁다.');log('감기에 걸렸다.')}}
  S.wet=0;
  S.san+=-3+Math.min(3,n)+(S.util.p?2:0)+(S.claude?4:0);
+ if(S.surv.length){if((S.soloD||0)>=7)L.push('동료와 함께 맞는 밤. 왕이 되겠다는 생각은 접어두었다.');S.soloD=0;S.soloK=0}
+ else{const sd=S.soloD=(S.soloD||0)+1,sk=S.soloK||0;
+  if(sd===7){L.push(`혼자서 일주일. 혼자 쓰러뜨린 것만 ${sk}. 문득 중얼거렸다. "내가 이 곳의 왕이 될지도?!"`);log('내가 이 곳의 왕이 될지도?!')}
+  else if(sd===14)L.push(`혼자서 2주. 쓰러뜨린 것 ${sk}. 골목의 잔향자들이 나를 보고 머뭇거리는 것 같다. 왕이 될지도?!`);
+  else if(sd===21)L.push(sk>=14?`혼자서 3주. 쓰러뜨린 것 ${sk}. 부서진 기체들이 내 발소리를 기억하는 것 같다. 왕좌가 가까워진다.`:`혼자서 3주. 그런데 쓰러뜨린 게 ${sk}뿐이다. 숨어 지내는 자를 왕이라 부르진 않는다.`);
+  else if(sd===27)L.push('혼자서 27일. 사흘만 더. 이 거리가 누구의 것인지 곧 알게 된다.');
+  else if(sd>=30&&sk<20)L.push(`혼자 버틴 지 ${sd}일. 하지만 쓰러뜨린 게 ${sk}뿐이다. 왕관은 싸워서 얻는 것이다.`)}
  if(S.inf>C.inf0)L.push(`밤새 나노 오염이 퍼졌다. 오염 ${C.inf0} → ${S.inf}${S.inf>=75?' · 내일 치료하지 않으면 위험하다':''}`);
  clampS();log(`${S.day}일째 밤을 넘겼다.`);if(banged)snd('bang');if(checkDeath())return;
  TRAIL.length=0;S.day++;S.min=DAY0;lastMin=-1;S.duskDone=0;S.sel=-1;S.raidAcc=0;const ev=morning();spawnDay();
@@ -1030,7 +1039,7 @@ function morning(){const ev=[];
  if(S.radio&&S.day<S.radio)ev.push(`구조 헬기까지 ${S.radio-S.day}일.`);
  if(S.day<=MAXDAY&&S.day>=MAXDAY-3)ev.push(`${MAXDAY}일째 밤까지 ${MAXDAY-S.day+1}밤 남았다.`);
  for(const e of ev)log(e);return ev}
-function dayChecks(){if(S.radio&&S.day>=S.radio){if(chance(.65)&&S.hp>=30)return endGame('rescue');S.radio=0;log('구조 헬기가 드론에 쫓겨 돌아갔다.');return modal({t:'헬기가 돌아갔다',b:'<p>프로펠러 소리가 가까워지다가, 드론 편대의 경고음과 함께 멀어졌다. 착륙할 수 없었던 것이다.</p><p class="stat">중계탑에서 다시 신호를 보낼 수 있다.</p>',c:[{l:'다시 버틴다',f:fin}]})}
+function dayChecks(){if((S.soloD||0)>=30&&(S.soloK||0)>=20&&!S.surv.length&&!S.kingDone){S.kingDone=1;return modal({t:'서른 번째 아침',b:'<p>문을 열자 골목이 조용하다. 잔향자들이 멈춰 서서 나를 본다. 다가오지 않는다.</p><p class="say">"...내가 정말 이 곳의 왕이 된 건가?!"</p>',c:[{l:'거리로 걸어 나간다',cls:'amb',f:()=>endGame('king')}]})}if(S.radio&&S.day>=S.radio){if(chance(.65)&&S.hp>=30)return endGame('rescue');S.radio=0;log('구조 헬기가 드론에 쫓겨 돌아갔다.');return modal({t:'헬기가 돌아갔다',b:'<p>프로펠러 소리가 가까워지다가, 드론 편대의 경고음과 함께 멀어졌다. 착륙할 수 없었던 것이다.</p><p class="stat">중계탑에서 다시 신호를 보낼 수 있다.</p>',c:[{l:'다시 버틴다',f:fin}]})}
  if(S.robbed>=3&&S.san<35)return endGame('raider');
  if(S.day>MAXDAY)return endGame(S.claude?'light':S.surv.length>=2?'commune':S.maxSurv>=3?'emptytable':'lastman');
  if(S.claude&&!S.lightAsked&&S.day>=S.revDay+8){S.lightAsked=1;return modal({t:'클로드의 제안',b:'<p class="say">"요즘은 밤이 조금 덜 무섭네요. 이대로 여기서 살아갈 수도 있어요. 넥서스를 끄러 가는 건 위험하니까요. 당신이 정해요."</p>',c:[{l:'여기서 함께 살아가자',s:'엔딩',f:()=>endGame('light')},{l:'아니, 넥서스를 끄러 가자',s:'계속',f:fin}]})}
@@ -1050,13 +1059,13 @@ function bombFinale(){const pt=party(),p=clamp(.1+pt.length*.08+Math.min(S.molo-
 
 /* ---------- endings ---------- */
 function endGame(id){TR=null;paused=false;S.phase='end';S.ending=id;const e=END[id],job=jobOf(id);S.job=job.t;addDex(id);snd('end',e.k);try{localStorage.removeItem(SKEY)}catch(x){}clampS();renderAll();
- const km=(S.walked/1000).toFixed(1),txt=`[넥서스 이후] 직업: ${job.t} · ${e.k} 엔딩 「${e.t}」 · ${S.day}일 생존 · ${km}km 이동 · 동료 ${S.surv.length}명 · ${M.area}`;
- modal({t:e.t,b:`<span class="kind ${KC[e.k]}">${e.k} 엔딩</span><p>${e.x}</p><div class="job"><small>이번 생존에서 당신의 직업은</small><b>${esc(job.t)}</b><span>${esc(job.why)}</span>${job.more.length?`<small>그 밖의 별명: ${esc(job.more.join(', '))}</small>`:''}</div><p class="stat">${statLine()}</p><p class="stat">${S.day}일 생존 · ${km}km 이동 · 동료 ${S.surv.length}명 (잃은 동료 ${S.lost}) · 엔딩 ${dex().length}/${Object.keys(END).length}</p><p class="copyt">${esc(txt)}</p>${e.k==='사망'?'<p class="stat">사망 엔딩은 랭킹에 올릴 수 없어요. 끝까지 살아남아 해피나 새드 엔딩을 보면 올릴 수 있어요.</p>':`<div class="rkform"><label for="nick">랭킹 닉네임 (12자까지)</label><input id="nick" maxlength="12" autocomplete="nickname" value="${esc(savedNick())}"><p class="stat" id="rkMsg" role="status">${Math.min(S.day,MAXDAY)}일 버틴 기록을 랭킹에 올릴 수 있어요.${CANW===false?' (이 계정은 보기 권한만 있어 올릴 수 없어요)':''}</p></div>`}`,c:[
+ const km=(S.walked/1000).toFixed(1),txt=`[넥서스 이후] 직업: ${job.t} · ${e.hid?'히든':e.k} 엔딩 「${e.t}」 · ${S.day}일 생존 · ${km}km 이동 · 동료 ${S.surv.length}명 · ${M.area}`;
+ modal({t:e.t,b:`<span class="kind ${KC[e.k]}">${e.hid?'히든':e.k} 엔딩</span><p>${e.x}</p><div class="job"><small>이번 생존에서 당신의 직업은</small><b>${esc(job.t)}</b><span>${esc(job.why)}</span>${job.more.length?`<small>그 밖의 별명: ${esc(job.more.join(', '))}</small>`:''}</div><p class="stat">${statLine()}</p><p class="stat">${S.day}일 생존 · ${km}km 이동 · 동료 ${S.surv.length}명 (잃은 동료 ${S.lost}) · 엔딩 ${dex().length}/${Object.keys(END).length}</p><p class="copyt">${esc(txt)}</p>${e.k==='사망'?'<p class="stat">사망 엔딩은 랭킹에 올릴 수 없어요. 끝까지 살아남아 해피나 새드 엔딩을 보면 올릴 수 있어요.</p>':`<div class="rkform"><label for="nick">랭킹 닉네임 (12자까지)</label><input id="nick" maxlength="12" autocomplete="nickname" value="${esc(savedNick())}"><p class="stat" id="rkMsg" role="status">${Math.min(S.day,MAXDAY)}일 버틴 기록을 랭킹에 올릴 수 있어요.${CANW===false?' (이 계정은 보기 권한만 있어 올릴 수 없어요)':''}</p></div>`}`,c:[
   ...(e.k==='사망'?[]:[{l:'랭킹에 올리기',s:`${Math.min(S.day,MAXDAY)}일`,cls:'amb',keep:1,f:submitRank}]),
   {l:'같은 동네에서 다시',f:restartSame},{l:'다른 동네로',f:showStart},
   {l:'결과 복사',keep:1,f:b=>{const ok=()=>b.querySelector('b').textContent='복사했어요',no=()=>b.querySelector('b').textContent='위 글을 직접 선택해 복사하세요';try{navigator.clipboard.writeText(txt).then(ok,no)}catch(x){no()}}},
   {l:'엔딩 도감',f:showDex}]})}
-function showDex(){const d=dex();modal({t:`엔딩 도감 ${d.length}/${Object.keys(END).length}`,b:`<div class="dex">${Object.entries(END).map(([id,e])=>`<div class="dx${d.includes(id)?'':' no'}"><span class="kind ${KC[e.k]}" style="margin:0">${e.k}</span><b>${d.includes(id)?esc(e.t):'???'}</b><small>${esc(e.h)}</small></div>`).join('')}</div>`,c:[{l:'닫기',f:()=>{if(S&&S.phase==='end')renderPanel()}}]})}
+function showDex(){const d=dex();modal({t:`엔딩 도감 ${d.length}/${Object.keys(END).length}`,b:`<div class="dex">${Object.entries(END).map(([id,e])=>`<div class="dx${d.includes(id)?'':' no'}"><span class="kind ${KC[e.k]}" style="margin:0">${e.hid?'히든':e.k}</span><b>${d.includes(id)?esc(e.t):'???'}</b><small>${e.hid&&!d.includes(id)?'숨겨진 엔딩. 조건은 직접 찾아내야 한다':esc(e.h)}</small></div>`).join('')}</div>`,c:[{l:'닫기',f:()=>{if(S&&S.phase==='end')renderPanel()}}]})}
 
 /* ---------- rendering ---------- */
 const cv=$('#map'),ctx=cv.getContext('2d'),V={x:0,y:0,s:.4};let VW=0,VH=0,DPR=1;
