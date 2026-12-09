@@ -332,7 +332,7 @@ const END={
  massacre:{k:'사망',t:'불타는 노드',h:'넥서스 폭파에 실패한다',x:'화염병은 모자랐고 경비 기체는 너무 많았다. 불길 속에서 동료들의 비명이 하나씩 끊겼다. 노드는 그을렸을 뿐, 여전히 붉게 빛났다.'},
  fever:{k:'사망',t:'고열',h:'곪은 상처를 방치한다',x:'작은 상처였다. 붕대 한 롤, 항생제 한 알이 없었다. 사흘째 밤, 열에 들뜬 꿈속에서 전쟁 전의 거리를 걸었다. 다시 눈을 뜨지 못했다.'},
  shock:{k:'사망',t:'수술대 위에서',h:'의사 없이 무리하게 절단한다',x:'식칼을 불에 달궜다. 이를 악물었지만 피가 너무 많이 났다. 의사가 있었다면 달랐을까.'},
- vital:{k:'사망',t:'급소',h:'아주 드물게, 단 한 방에 쓰러진다',x:'체력은 충분했다. 단 한 번, 운이 없었을 뿐이다. 아스팔트가 차갑다는 생각을 마지막으로 모든 소리가 멀어졌다.'},
+ vital:{k:'사망',t:'급소',h:'의사 동료 없이, 아주 드물게 단 한 방에 쓰러진다',x:'체력은 충분했다. 단 한 번, 운이 없었을 뿐이다. 아스팔트가 차갑다는 생각을 마지막으로 모든 소리가 멀어졌다.'},
  lastorder:{k:'사망',t:'마지막 명령',h:'클로드와 넥서스 앞에서 버티지 못한다',x:'경비 기체들이 문을 부쉈다. 클로드의 마지막 송신이 끊기고, 넥서스의 불빛은 더 밝아졌다.'}
 };
 const KC={'해피':'k-h','새드':'k-s','사망':'k-d'};
@@ -668,7 +668,7 @@ function destLists(){const {D}=paths(),arr=M.places.map((p,i)=>({i,p,d:D[p.n]}))
 function actBtn(a,k,l,s,ok,cls){return`<button type="button" class="act ${cls||''}" data-a="${a}" data-k="${k}"${ok?'':' disabled'}><b>${l}</b><small>${s}</small></button>`}
 function destHTML(){const {near,sp}=destLists();return`<h3>가까운 곳</h3>${near.map(cardHTML).join('')||'<p class="hint">갈 수 있는 곳이 없다.</p>'}${sp.length?`<h3>클로드 부품과 특수 지점</h3>${sp.map(cardHTML).join('')}`:''}<p class="hint">지도에서 장소를 눌러도 고를 수 있다.</p>`}
 function armSelect(owner,cur){const opts=[`<option value="0"${cur?'':' selected'}>맨손</option>`].concat(S.arms.filter(a=>a.id===cur||!holderOf(a.id)).map(a=>`<option value="${a.id}"${a.id===cur?' selected':''}>${esc(W[a.w].n)} (${a.d}/${W[a.w].d})${W[a.w].ammo?' · 못 사용':''}</option>`));return`<select data-eq="${esc(owner)}" aria-label="${owner==='me'?'내 무기':'동료 무기'}">${opts.join('')}</select>`}
-const ROLE={'의사':'약을 조합한다(항생제·억제제·감기약). 치료 효과 두 배, 절단 수술을 안전하게 한다','기술자':'바리케이드·무기 수리·작업이 빠르고 기체 상대에 강하다. 차를 고칠 수 있다','전직 군인':'싸움이 가장 강하고 대신 맞아준다','요리사':'요리할 때 식량을 아끼고 영양이 더 오르며 냄새를 덜 낸다. 영양식을 만든다','학생':'뒤질 때 더 많이, 단서를 더 잘 찾는다. 같이 책을 읽으면 정신력이 더 오른다'};
+const ROLE={'의사':'약을 조합한다(항생제·억제제·감기약). 치료 효과 두 배, 절단 수술을 안전하게 한다. 의사가 있으면 급소를 맞아도 즉사하지 않는다','기술자':'바리케이드·무기 수리·작업이 빠르고 기체 상대에 강하다. 차를 고칠 수 있다','전직 군인':'싸움이 가장 강하고 대신 맞아준다','요리사':'요리할 때 식량을 아끼고 영양이 더 오르며 냄새를 덜 낸다. 영양식을 만든다','학생':'뒤질 때 더 많이, 단서를 더 잘 찾는다. 같이 책을 읽으면 정신력이 더 오른다'};
 function crewHTML(){const pc=party().length;let h=`<h3>동료와 무기 · 동행 ${pc}/2</h3><div class="crew"><div class="cm"><b>나</b><small>체력 ${S.hp}/${maxHp()} · 오염 ${S.inf} · 상처 ${Math.round(S.wound||0)} · 영양 ${Math.round(S.nut)}${S.cold?' · 감기':''}</small><div class="hpb"><i style="width:${S.hp}%"></i></div><div class="row">${armSelect('me',S.eq)}</div></div>`;
  S.surv.forEach((c,i)=>{h+=`<div class="cm${c.party?' on':''}"><b>${esc(c.n)} <small>${esc(c.r)}</small>${c.sus?'<span class="tag">수상함</span>':''}${S.watch===c.n&&S.surv.length>=2?'<span class="tag">불침번</span>':''}</b><small>체력 ${c.hp}${c.inf?` · 오염 ${c.inf}`:''}</small><div class="hpb"><i style="width:${c.hp}%;${c.inf>=60?'background:var(--red)':''}"></i></div><div class="row">${armSelect('c'+i,c.w)}<button type="button" class="mini${c.party?' on':''}" data-a="party" data-k="${i}"${!c.party&&pc>=2?' disabled':''}${c.hp<25&&!c.party?' disabled':''}>${c.party?'동행 중':'데려가기'}</button>${S.phase==='home'?`<button type="button" class="mini" data-a="cheal" data-k="${i}"${S.band>=1&&c.hp<100?'':' disabled'}>붕대</button><button type="button" class="mini" data-a="cnano" data-k="${i}"${S.nano>=1&&c.inf>0?'':' disabled'}>억제제</button>${has('의사')&&c.r!=='의사'&&!c.checked?`<button type="button" class="mini" data-a="exam" data-k="${i}">검사</button>`:''}<button type="button" class="mini" data-a="expel" data-k="${i}">내보내기</button>`:''}</div></div>`});
  if(!S.surv.length)h+=`<p class="hint">학교와 아파트에서 생존자를 찾을 수 있다. 동료는 함께 싸우고, 대신 그만큼 먹는다.</p>`;
@@ -914,7 +914,7 @@ function loseComp(c,why,L){S.surv=S.surv.filter(x=>x!==c);S.lost++;S.san-=12;L.p
 const VITAL={h:.0012,r:.0015,d:.0004,b:.002,hv:.003,g:.0025};
 function takeHits(e,scale,L){const k=EK[e.k],pt=party(),sol=pt.find(c=>c.r==='전직 군인'&&c.hp>30),hits=1+((e.cnt||1)>1||pt.length&&chance(.4)?1:0);let d0=Math.round(ri(...k.dmg)*scale*(1+((e.cnt||1)-1)*.25));
  for(let h=0;h<hits;h++){const d=h?Math.round(d0*.7):d0,inf=k.inf[1]?Math.round(ri(...k.inf)*scale):0;let tg=pt.length&&chance(pt.length*.28)?pick(pt):null;if(!tg&&sol&&chance(.45)){tg=sol;L.push(`${josa(sol.n,'이','가')} 앞을 막아섰다.`)}
-  const vp=(VITAL[e.k]||.001)*scale;
+  const vp=has('의사')?0:(VITAL[e.k]||.001)*scale;
   if(tg&&S.surv.includes(tg)&&chance(vp*1.5)){L.push(pick([`${josa(tg.n,'이','가')} 목을 정통으로 맞았다.`,`${josa(tg.n,'이','가')} 머리를 세게 부딪쳤다.`,`${tg.n}의 가슴에 무언가 깊숙이 박혔다.`]));loseComp(tg,'그 자리에서 숨을 거뒀다',L);log(`${josa(tg.n,'이','가')} 급소를 맞고 즉사했다.`);continue}
   if(!(tg&&S.surv.includes(tg))&&chance(vp)){S.hp=0;S.lastHit='vital';L.push(pick(['관자놀이에 둔탁한 충격. 세상이 기울어졌다.','목덜미를 정통으로 맞았다. 숨이 쉬어지지 않는다.','무언가 가슴 깊숙이 파고들었다.']));log('급소를 맞았다.');return}
   if(tg&&S.surv.includes(tg))compHit(tg,tg.r==='전직 군인'?Math.round(d*.7):d,inf,L);else{hurt(d,'fight');const wd=Math.round(d*.45);S.wound=Math.min(100,(S.wound||0)+wd);L.push(`내가 당했다. 체력 -${d} · 상처 +${wd}`);if(inf){S.inf+=inf;L.push(`긁힌 상처로 나노 오염 +${inf}`)}}}}
