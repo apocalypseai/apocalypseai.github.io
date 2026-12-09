@@ -332,6 +332,7 @@ const END={
  massacre:{k:'사망',t:'불타는 노드',h:'넥서스 폭파에 실패한다',x:'화염병은 모자랐고 경비 기체는 너무 많았다. 불길 속에서 동료들의 비명이 하나씩 끊겼다. 노드는 그을렸을 뿐, 여전히 붉게 빛났다.'},
  fever:{k:'사망',t:'고열',h:'곪은 상처를 방치한다',x:'작은 상처였다. 붕대 한 롤, 항생제 한 알이 없었다. 사흘째 밤, 열에 들뜬 꿈속에서 전쟁 전의 거리를 걸었다. 다시 눈을 뜨지 못했다.'},
  shock:{k:'사망',t:'수술대 위에서',h:'의사 없이 무리하게 절단한다',x:'식칼을 불에 달궜다. 이를 악물었지만 피가 너무 많이 났다. 의사가 있었다면 달랐을까.'},
+ vital:{k:'사망',t:'급소',h:'아주 드물게, 단 한 방에 쓰러진다',x:'체력은 충분했다. 단 한 번, 운이 없었을 뿐이다. 아스팔트가 차갑다는 생각을 마지막으로 모든 소리가 멀어졌다.'},
  lastorder:{k:'사망',t:'마지막 명령',h:'클로드와 넥서스 앞에서 버티지 못한다',x:'경비 기체들이 문을 부쉈다. 클로드의 마지막 송신이 끊기고, 넥서스의 불빛은 더 밝아졌다.'}
 };
 const KC={'해피':'k-h','새드':'k-s','사망':'k-d'};
@@ -617,7 +618,7 @@ function fin(){if(checkDeath())return;renderAll();save()}
 function after(){clampS();if(checkDeath())return;renderAll();save();
  if(S.phase==='home'&&!S.homeFight&&S.min<MID){while((S.raidAcc||0)>=1){S.raidAcc-=1;if(chance(raidChanceHour())){S.raidAcc=0;return homeRaid(false,after)}}}if(S.min>=MID){if(S.phase==='home')night(false);else if(S.phase==='site')night(true)}}
 function runQ(q){const f=q.shift();if(f)f(q);else after()}
-function checkDeath(){if(!S||S.phase==='end')return true;if(S.inf>=100){endGame('assim');return true}if((S.wound||0)>=100){endGame('fever');return true}if(S.hp<=0){endGame(S.lastHit==='starve'?'starve':S.lastHit==='cold'?'frozen':S.lastHit==='turned'?'turned':S.lastHit==='fever'?'fever':S.lastHit==='shock'?'shock':'fallen');return true}if(S.san<=0){endGame('follow');return true}return false}
+function checkDeath(){if(!S||S.phase==='end')return true;if(S.inf>=100){endGame('assim');return true}if((S.wound||0)>=100){endGame('fever');return true}if(S.hp<=0){endGame(S.lastHit==='starve'?'starve':S.lastHit==='cold'?'frozen':S.lastHit==='turned'?'turned':S.lastHit==='fever'?'fever':S.lastHit==='shock'?'shock':S.lastHit==='vital'?'vital':'fallen');return true}if(S.san<=0){endGame('follow');return true}return false}
 
 /* ---------- game start ---------- */
 function newGame(meta){DJsrc=-1;if(M)delete M.keepMap;UI.tab='main';TRAIL.length=0;PH.length=0;document.body.classList.remove('pre');
@@ -910,8 +911,12 @@ function lootFor(e){const o={},L=[];const c=e.cnt||1;
 function compHit(c,d,inf,L){c.hp-=d;if(inf){c.inf=(c.inf||0)+inf}L.push(`${c.n}이(가) 다쳤다. 체력 -${d}${inf?`, 오염 +${inf}`:''}`);
  if(c.hp<=0){const doc=party().find(x=>x!==c&&x.r==='의사');if(doc&&chance(.45)){c.hp=10;L.push(`${doc.n}이(가) ${c.n}을(를) 겨우 살려냈다.`)}else loseComp(c,'쓰러졌다',L)}}
 function loseComp(c,why,L){S.surv=S.surv.filter(x=>x!==c);S.lost++;S.san-=12;L.push(`${c.n}이(가) ${why}. 정신력 -12`);log(`${c.n}을(를) 잃었다.`)}
+const VITAL={h:.0012,r:.0015,d:.0004,b:.002,hv:.003,g:.0025};
 function takeHits(e,scale,L){const k=EK[e.k],pt=party(),sol=pt.find(c=>c.r==='전직 군인'&&c.hp>30),hits=1+((e.cnt||1)>1||pt.length&&chance(.4)?1:0);let d0=Math.round(ri(...k.dmg)*scale*(1+((e.cnt||1)-1)*.25));
  for(let h=0;h<hits;h++){const d=h?Math.round(d0*.7):d0,inf=k.inf[1]?Math.round(ri(...k.inf)*scale):0;let tg=pt.length&&chance(pt.length*.28)?pick(pt):null;if(!tg&&sol&&chance(.45)){tg=sol;L.push(`${josa(sol.n,'이','가')} 앞을 막아섰다.`)}
+  const vp=(VITAL[e.k]||.001)*scale;
+  if(tg&&S.surv.includes(tg)&&chance(vp*1.5)){L.push(pick([`${josa(tg.n,'이','가')} 목을 정통으로 맞았다.`,`${josa(tg.n,'이','가')} 머리를 세게 부딪쳤다.`,`${tg.n}의 가슴에 무언가 깊숙이 박혔다.`]));loseComp(tg,'그 자리에서 숨을 거뒀다',L);log(`${josa(tg.n,'이','가')} 급소를 맞고 즉사했다.`);continue}
+  if(!(tg&&S.surv.includes(tg))&&chance(vp)){S.hp=0;S.lastHit='vital';L.push(pick(['관자놀이에 둔탁한 충격. 세상이 기울어졌다.','목덜미를 정통으로 맞았다. 숨이 쉬어지지 않는다.','무언가 가슴 깊숙이 파고들었다.']));log('급소를 맞았다.');return}
   if(tg&&S.surv.includes(tg))compHit(tg,tg.r==='전직 군인'?Math.round(d*.7):d,inf,L);else{hurt(d,'fight');const wd=Math.round(d*.45);S.wound=Math.min(100,(S.wound||0)+wd);L.push(`내가 당했다. 체력 -${d} · 상처 +${wd}`);if(inf){S.inf+=inf;L.push(`긁힌 상처로 나노 오염 +${inf}`)}}}}
 function wearAll(L){wear(S.eq,L,'나');for(const c of party())if(c.w)wear(c.w,L,c.n)}
 function fight(e,p,pre,then){const k=EK[e.k],L=pre?[pre]:[],pt=party();addTime(10);snd('swing');setTimeout(()=>robotish(e)?SFX.clank():SFX.hit(),0);if(wOf(S.eq).ammo&&S.ammo>0)SFX.shot();
